@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pantallas YPF - Full & Boxes</title>
+<title>Pantallas YPF - Sacoma S.A.</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Ccircle cx='100' cy='100' r='96'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='200' height='128' fill='%230052d4'/%3E%3Crect y='128' width='200' height='72' fill='%23ffffff'/%3E%3Ctext x='100' y='98' font-family='Arial Black, sans-serif' font-weight='900' font-size='54' fill='%23ffffff' text-anchor='middle' letter-spacing='2'%3EYPF%3C/text%3E%3Ctext x='100' y='162' font-family='Arial, sans-serif' font-weight='900' font-size='17' fill='%230052d4' text-anchor='middle'%3ESACOMA S.A.%3C/text%3E%3C/g%3E%3C/svg%3E">
 <style>
   :root {
     --ypf-navy: #041e42;
-    --ypf-blue: #005eb8;
+    --ypf-blue: #0052d4;
     --ypf-cyan: #00a9e0;
     --full-accent: #e31c79;
     --boxes-accent: #ff8200;
@@ -23,9 +24,9 @@
   /* MENU PRINCIPAL */
   #menu-view { max-width: 1100px; margin: 0 auto; padding: 30px 20px; }
   header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 20px; margin-bottom: 30px; flex-wrap: wrap; gap: 15px; }
-  .brand { display: flex; align-items: center; gap: 15px; }
-  .ypf-badge { background: var(--ypf-blue); color: #fff; font-weight: 900; font-size: 1.6rem; padding: 8px 18px; border-radius: 8px; letter-spacing: 2px; border: 2px solid var(--ypf-cyan); }
-  .brand-text h1 { font-size: 1.4rem; font-weight: 700; }
+  .brand { display: flex; align-items: center; gap: 16px; }
+  .sacoma-logo-wrap { width: 74px; height: 74px; flex-shrink: 0; filter: drop-shadow(0 4px 12px rgba(0, 82, 212, 0.45)); }
+  .brand-text h1 { font-size: 1.45rem; font-weight: 700; }
   .brand-text p { color: var(--text-muted); font-size: 0.9rem; }
 
   .btn-config { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 12px 20px; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
@@ -104,10 +105,26 @@
 <div id="menu-view">
   <header>
     <div class="brand">
-      <div class="ypf-badge">YPF</div>
+      <!-- LOGO CIRCULAR YPF SACOMA S.A. -->
+      <div class="sacoma-logo-wrap">
+        <svg viewBox="0 0 240 240" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <clipPath id="sacoma-circle">
+              <circle cx="120" cy="120" r="114"/>
+            </clipPath>
+          </defs>
+          <circle cx="120" cy="120" r="116" fill="#ffffff"/>
+          <g clip-path="url(#sacoma-circle)">
+            <rect x="0" y="0" width="240" height="154" fill="#0052d4"/>
+            <rect x="0" y="154" width="240" height="86" fill="#ffffff"/>
+            <text x="120" y="114" font-family="'Arial Black', Impact, sans-serif" font-weight="900" font-size="64" fill="#ffffff" text-anchor="middle" letter-spacing="3">YPF</text>
+            <text x="120" y="191" font-family="'Segoe UI', Arial, sans-serif" font-weight="900" font-size="21" fill="#0052d4" text-anchor="middle" letter-spacing="0.5">SACOMA S.A.</text>
+          </g>
+        </svg>
+      </div>
       <div class="brand-text">
-        <h1>Cartelería Digital - Estación</h1>
-        <p>Elegí la pantalla para iniciar reproducción automática</p>
+        <h1>Pantallas Sacoma S.A.</h1>
+        <p>Cartelería Digital • Full & Boxes</p>
       </div>
     </div>
     <button class="btn-config" onclick="openPinModal()">⚙ Configuración</button>
@@ -170,9 +187,21 @@
 <!-- VISTA 3: CONFIGURACION -->
 <div id="config-view">
   <div class="config-header">
-    <div>
-      <h2>⚙ Configuración de Pantallas</h2>
-      <p style="color:var(--text-muted); font-size:0.9rem;">Los cambios se sincronizan en vivo con todos los televisores</p>
+    <div style="display:flex; align-items:center; gap:12px;">
+      <svg viewBox="0 0 240 240" width="46" height="46" xmlns="http://www.w3.org/2000/svg">
+        <defs><clipPath id="sacoma-c2"><circle cx="120" cy="120" r="114"/></clipPath></defs>
+        <circle cx="120" cy="120" r="116" fill="#ffffff"/>
+        <g clip-path="url(#sacoma-c2)">
+          <rect x="0" y="0" width="240" height="154" fill="#0052d4"/>
+          <rect x="0" y="154" width="240" height="86" fill="#ffffff"/>
+          <text x="120" y="114" font-family="'Arial Black', Impact, sans-serif" font-weight="900" font-size="64" fill="#ffffff" text-anchor="middle" letter-spacing="3">YPF</text>
+          <text x="120" y="191" font-family="'Segoe UI', Arial, sans-serif" font-weight="900" font-size="21" fill="#0052d4" text-anchor="middle">SACOMA S.A.</text>
+        </g>
+      </svg>
+      <div>
+        <h2>Configuración de Pantallas</h2>
+        <p style="color:var(--text-muted); font-size:0.9rem;">Los cambios se sincronizan en vivo con todos los televisores</p>
+      </div>
     </div>
     <div style="display:flex; gap:10px; flex-wrap:wrap;">
       <button class="btn-warning" onclick="forceReloadAll()">🔄 Recargar TVs ahora</button>
@@ -325,7 +354,6 @@
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
 
-  // ESTADO GLOBAL
   let dbData = {
     pin: "1234",
     reloadToken: 1,
@@ -347,13 +375,11 @@
   let ytPlayer = null;
   let ytReady = false;
 
-  // Cargar API de YouTube
   const tag = document.createElement('script');
   tag.src = "https://www.youtube.com/iframe_api";
   document.head.appendChild(tag);
   window.onYouTubeIframeAPIReady = () => { ytReady = true; };
 
-  // Escuchar cambios en tiempo real desde Firebase
   onValue(ref(db, 'estacionConfig'), (snapshot) => {
     const val = snapshot.val();
     if (val) {
@@ -368,13 +394,11 @@
     }
   });
 
-  // URL Directa ?tv=full1
   const params = new URLSearchParams(window.location.search);
   if (params.get('tv') && dbData.screens[params.get('tv')]) {
     setTimeout(() => window.startScreen(params.get('tv')), 600);
   }
 
-  // NAVEGACIÓN Y REPRODUCTOR
   window.startScreen = (screenId) => {
     activeScreenId = screenId;
     history.replaceState(null, '', '?tv=' + screenId);
@@ -418,7 +442,6 @@
     else stage.className = '';
   };
 
-  // CONTROL DE HORARIOS
   function checkScheduleLoop() {
     if (!activeScreenId) return;
     const scr = dbData.screens[activeScreenId] || {};
@@ -432,7 +455,6 @@
     setTimeout(checkScheduleLoop, 20000);
   }
 
-  // FILTRAR ITEMS VIGENTES Y REPRODUCIR
   function refreshActivePlaylist() {
     const scr = dbData.screens[activeScreenId] || { items: [] };
     const today = new Date().toISOString().split('T')[0];
@@ -502,12 +524,10 @@
     }
   }
 
-  // TECLA 0 PARA VOLVER AL MENU
   document.addEventListener('keydown', (e) => {
     if (e.key === '0' && activeScreenId) exitPlayer();
   });
 
-  // CONFIGURACION Y PIN
   window.openPinModal = () => {
     document.getElementById('pin-input').value = '';
     document.getElementById('pin-modal').style.display = 'flex';
@@ -631,7 +651,7 @@
     setTimeout(() => t.style.display = 'none', 3000);
   }
 
-  // GENERADOR DE PLACAS CANVAS
+  // GENERADOR DE PLACAS CANVAS CON SELLO YPF SACOMA S.A.
   window.drawPlaca = () => {
     const canvas = document.getElementById('placa-canvas');
     const ctx = canvas.getContext('2d');
@@ -645,9 +665,8 @@
     canvas.height = fmt === 'full' ? 720 : 1280;
     const w = canvas.width, h = canvas.height;
 
-    // Fondo degradado
     const grad = ctx.createLinearGradient(0, 0, w, h);
-    if (theme === 'navy') { grad.addColorStop(0, '#041e42'); grad.addColorStop(1, '#005eb8'); }
+    if (theme === 'navy') { grad.addColorStop(0, '#041e42'); grad.addColorStop(1, '#0052d4'); }
     else if (theme === 'full') { grad.addColorStop(0, '#1a0614'); grad.addColorStop(1, '#831048'); }
     else { grad.addColorStop(0, '#141414'); grad.addColorStop(1, '#b35900'); }
     ctx.fillStyle = grad;
@@ -660,14 +679,38 @@
     ctx.font = '900 34px sans-serif';
     ctx.fillText(fmt === 'full' ? 'YPF FULL' : 'YPF BOXES', 82, 104);
 
+    // Sello circular YPF Sacoma S.A. esquina superior derecha
+    const cx = w - 125, cy = 125, r = 68;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 3, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = '#0052d4';
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 1.28);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(cx - r, cy + r * 0.28, r * 2, r * 0.72);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 36px "Arial Black", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('YPF', cx, cy + 2);
+    ctx.fillStyle = '#0052d4';
+    ctx.font = '900 12px Arial, sans-serif';
+    ctx.fillText('SACOMA S.A.', cx, cy + 44);
+    ctx.restore();
+    ctx.textAlign = 'left';
+
     // Título
     ctx.fillStyle = '#ffffff';
-    ctx.font = fmt === 'full' ? '900 68px sans-serif' : '900 64px sans-serif';
+    ctx.font = '900 66px sans-serif';
     wrapText(ctx, title, 60, fmt === 'full' ? 250 : 340, w - 120, 80);
 
     // Precio
     ctx.fillStyle = '#fde047';
-    ctx.font = fmt === 'full' ? '900 135px sans-serif' : '900 130px sans-serif';
+    ctx.font = '900 135px sans-serif';
     ctx.fillText(price, 60, fmt === 'full' ? 520 : 780);
 
     // Subtítulo
@@ -694,7 +737,7 @@
 
   window.downloadPlaca = () => {
     const link = document.createElement('a');
-    link.download = 'promo-ypf.png';
+    link.download = 'promo-ypf-sacoma.png';
     link.href = document.getElementById('placa-canvas').toDataURL('image/png');
     link.click();
   };
