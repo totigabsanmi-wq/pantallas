@@ -49,19 +49,25 @@
 
   /* REPRODUCTOR PANTALLA COMPLETA */
   #player-view { display: none; position: fixed; inset: 0; background: #000; z-index: 100; overflow: hidden; }
-  #player-stage { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; position: relative; transition: transform 0.3s ease; }
+  #player-stage { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; position: relative; transition: transform 0.25s ease; }
   #player-stage.rot-90 { width: 100vh; height: 100vw; transform: rotate(90deg); transform-origin: center center; position: absolute; top: 50%; left: 50%; margin-top: -50vw; margin-left: -50vh; }
+  #player-stage.rot-180 { width: 100vw; height: 100vh; transform: rotate(180deg); transform-origin: center center; }
   #player-stage.rot-270 { width: 100vh; height: 100vw; transform: rotate(270deg); transform-origin: center center; position: absolute; top: 50%; left: 50%; margin-top: -50vw; margin-left: -50vh; }
   
   #yt-container, #img-container { width: 100%; height: 100%; display: none; align-items: center; justify-content: center; }
   #yt-container iframe { width: 100%; height: 100%; border: none; pointer-events: none; }
-  #img-container img { width: 100%; height: 100%; object-fit: contain; }
+  #img-container img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
   #sleep-screen { display: none; position: fixed; inset: 0; background: #000; z-index: 150; }
   #empty-msg { color: #64748b; font-size: 1.3rem; text-align: center; padding: 20px; }
 
-  #player-hud { position: fixed; bottom: 20px; right: 20px; z-index: 200; display: flex; gap: 10px; opacity: 0.15; transition: opacity 0.3s; }
-  #player-hud:hover { opacity: 1; }
-  .hud-btn { background: rgba(15, 23, 42, 0.9); color: #fff; border: 1px solid rgba(255,255,255,0.3); padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; }
+  /* CAPA INVISIBLE PARA CAPTURAR CLICS/TOQUES EN TODA LA PANTALLA */
+  #click-catcher { position: fixed; inset: 0; z-index: 180; cursor: pointer; background: transparent; }
+
+  /* BOTONES FLOTANTES OCULTABLES */
+  #player-hud { position: fixed; bottom: 20px; right: 20px; left: 20px; z-index: 200; display: flex; justify-content: flex-end; gap: 10px; transition: opacity 0.25s ease, transform 0.25s ease; flex-wrap: wrap; }
+  #player-hud.hud-hidden { opacity: 0; pointer-events: none; transform: translateY(15px); }
+  .hud-btn { background: rgba(10, 20, 38, 0.92); color: #fff; border: 1px solid rgba(255,255,255,0.35); padding: 12px 16px; border-radius: 10px; cursor: pointer; font-size: 0.92rem; font-weight: 600; backdrop-filter: blur(6px); }
+  .hud-btn:active { transform: scale(0.96); }
 
   /* PANEL DE CONFIGURACION */
   #config-view { display: none; max-width: 950px; margin: 0 auto; padding: 25px 20px 80px; }
@@ -105,7 +111,6 @@
 <div id="menu-view">
   <header>
     <div class="brand">
-      <!-- LOGO CIRCULAR YPF SACOMA S.A. -->
       <div class="sacoma-logo-wrap">
         <svg viewBox="0 0 240 240" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
           <defs>
@@ -177,10 +182,12 @@
     <div id="img-container"><img id="slide-img" src="" alt="Promo"></div>
     <div id="empty-msg">No hay contenido cargado o vigente para esta pantalla.<br><small>Ingresá a Configuración para agregar videos o imágenes.</small></div>
   </div>
+  <!-- Capa invisible que alterna los botones al hacer clic en cualquier lado -->
+  <div id="click-catcher" onclick="toggleHud()"></div>
   <div id="player-hud">
-    <button class="hud-btn" id="btn-rotate" onclick="cycleRotation()" style="display:none;">↻ Rotar TV</button>
-    <button class="hud-btn" onclick="toggleFullScreen()">⛶ Pantalla Completa</button>
-    <button class="hud-btn" onclick="exitPlayer()">☰ Menú (Tecla 0)</button>
+    <button class="hud-btn" id="btn-rotate" onclick="cycleRotation(event)" style="display:none;">↻ Rotar (0°)</button>
+    <button class="hud-btn" onclick="toggleFullScreen(event)">⛶ Pantalla Completa</button>
+    <button class="hud-btn" onclick="exitPlayer(event)">☰ Menú (Tecla 0)</button>
   </div>
 </div>
 
@@ -241,8 +248,9 @@
         <div id="rot-setting-box" style="display:none;">
           <label>Orientación Pantalla Boxes:</label>
           <select id="cfg-rotation">
-            <option value="0">Normal (TV girada físicamente)</option>
+            <option value="0">Normal (0°)</option>
             <option value="90">Rotar 90° Derecha</option>
+            <option value="180">Invertir 180° (Dar vuelta)</option>
             <option value="270">Rotar 270° Izquierda</option>
           </select>
         </div>
@@ -374,6 +382,7 @@
   let slideTimer = null;
   let ytPlayer = null;
   let ytReady = false;
+  let currentDeg = "0";
 
   const tag = document.createElement('script');
   tag.src = "https://www.youtube.com/iframe_api";
@@ -388,7 +397,10 @@
         location.reload();
       }
       currentReloadToken = val.reloadToken || 1;
-      if (activeScreenId) refreshActivePlaylist();
+      if (activeScreenId) {
+        applyRotation((dbData.screens[activeScreenId] && dbData.screens[activeScreenId].rotation) || "0");
+        refreshActivePlaylist();
+      }
     } else {
       set(ref(db, 'estacionConfig'), dbData);
     }
@@ -405,6 +417,7 @@
     document.getElementById('menu-view').style.display = 'none';
     document.getElementById('config-view').style.display = 'none';
     document.getElementById('player-view').style.display = 'block';
+    document.getElementById('player-hud').classList.remove('hud-hidden');
     
     const isBoxes = screenId.startsWith('boxes');
     document.getElementById('btn-rotate').style.display = isBoxes ? 'inline-block' : 'none';
@@ -414,7 +427,17 @@
     checkScheduleLoop();
   };
 
-  window.exitPlayer = () => {
+  window.toggleHud = () => {
+    const hud = document.getElementById('player-hud');
+    hud.classList.toggle('hud-hidden');
+    if (ytPlayer && ytPlayer.playVideo && ytPlayer.getPlayerState && ytPlayer.getPlayerState() !== 1) {
+      ytPlayer.mute();
+      ytPlayer.playVideo();
+    }
+  };
+
+  window.exitPlayer = (e) => {
+    if (e) e.stopPropagation();
     activeScreenId = null;
     clearTimeout(slideTimer);
     if (ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo();
@@ -423,23 +446,28 @@
     document.getElementById('menu-view').style.display = 'block';
   };
 
-  window.toggleFullScreen = () => {
+  window.toggleFullScreen = (e) => {
+    if (e) e.stopPropagation();
     if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});
     else document.exitFullscreen().catch(()=>{});
   };
 
   function applyRotation(deg) {
+    currentDeg = String(deg || "0");
     const stage = document.getElementById('player-stage');
     stage.className = '';
-    if (deg === "90") stage.classList.add('rot-90');
-    if (deg === "270") stage.classList.add('rot-270');
+    if (currentDeg === "90") stage.classList.add('rot-90');
+    if (currentDeg === "180") stage.classList.add('rot-180');
+    if (currentDeg === "270") stage.classList.add('rot-270');
+    const btn = document.getElementById('btn-rotate');
+    if (btn) btn.textContent = `↻ Rotar (${currentDeg}°)`;
   }
 
-  window.cycleRotation = () => {
-    const stage = document.getElementById('player-stage');
-    if (!stage.className) stage.className = 'rot-90';
-    else if (stage.className === 'rot-90') stage.className = 'rot-270';
-    else stage.className = '';
+  window.cycleRotation = (e) => {
+    if (e) e.stopPropagation();
+    const order = ["0", "90", "180", "270"];
+    const nextIdx = (order.indexOf(currentDeg) + 1) % order.length;
+    applyRotation(order[nextIdx]);
   };
 
   function checkScheduleLoop() {
@@ -651,7 +679,6 @@
     setTimeout(() => t.style.display = 'none', 3000);
   }
 
-  // GENERADOR DE PLACAS CANVAS CON SELLO YPF SACOMA S.A.
   window.drawPlaca = () => {
     const canvas = document.getElementById('placa-canvas');
     const ctx = canvas.getContext('2d');
@@ -672,14 +699,12 @@
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    // Badge Superior
     ctx.fillStyle = theme === 'boxes' ? '#ff8200' : (theme === 'full' ? '#e31c79' : '#00a9e0');
     ctx.fillRect(60, 60, 220, 65);
     ctx.fillStyle = theme === 'boxes' ? '#000' : '#fff';
     ctx.font = '900 34px sans-serif';
     ctx.fillText(fmt === 'full' ? 'YPF FULL' : 'YPF BOXES', 82, 104);
 
-    // Sello circular YPF Sacoma S.A. esquina superior derecha
     const cx = w - 125, cy = 125, r = 68;
     ctx.save();
     ctx.beginPath();
@@ -703,17 +728,14 @@
     ctx.restore();
     ctx.textAlign = 'left';
 
-    // Título
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 66px sans-serif';
     wrapText(ctx, title, 60, fmt === 'full' ? 250 : 340, w - 120, 80);
 
-    // Precio
     ctx.fillStyle = '#fde047';
     ctx.font = '900 135px sans-serif';
     ctx.fillText(price, 60, fmt === 'full' ? 520 : 780);
 
-    // Subtítulo
     ctx.fillStyle = '#e2e8f0';
     ctx.font = '600 34px sans-serif';
     wrapText(ctx, sub, 60, fmt === 'full' ? 620 : 940, w - 120, 45);
