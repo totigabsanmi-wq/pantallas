@@ -60,15 +60,18 @@
   .chip-food { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
   .chip-sleep { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
 
-  /* REPRODUCTOR PANTALLA COMPLETA SIN ZOOM */
+  /* REPRODUCTOR PANTALLA COMPLETA SIN ZOOM Y CON DOBLE CAPA YOUTUBE */
   #player-view { display: none; position: fixed; inset: 0; background: #000; z-index: 100; overflow: hidden; }
   #player-stage { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; position: relative; transition: transform 0.25s ease; }
   #player-stage.rot-90 { width: 100vh; height: 100vw; transform: rotate(90deg); transform-origin: center center; position: absolute; top: 50%; left: 50%; margin-top: -50vw; margin-left: -50vh; }
   #player-stage.rot-180 { width: 100vw; height: 100vh; transform: rotate(180deg); transform-origin: center center; }
   #player-stage.rot-270 { width: 100vh; height: 100vw; transform: rotate(270deg); transform-origin: center center; position: absolute; top: 50%; left: 50%; margin-top: -50vw; margin-left: -50vh; }
   
-  #yt-container, #drive-preview-container, #img-container, #video-container { width: 100%; height: 100%; display: none; align-items: center; justify-content: center; position: relative; background: #000; }
-  #yt-container iframe, #drive-preview-container iframe { width: 100%; height: 100%; border: none; pointer-events: none; }
+  #yt-container, #img-container, #video-container { width: 100%; height: 100%; display: none; align-items: center; justify-content: center; position: relative; background: #000; }
+  .yt-layer { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; z-index: 1; transition: opacity 0.12s linear; pointer-events: none; }
+  .yt-layer.active-layer { opacity: 1; z-index: 2; }
+  .yt-layer iframe { width: 100%; height: 100%; border: none; pointer-events: none; }
+
   #img-container img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
   #video-container video { width: 100%; height: 100%; object-fit: contain; pointer-events: none; background: #000; }
   #sleep-screen { display: none; position: fixed; inset: 0; background: #000; z-index: 150; }
@@ -219,10 +222,8 @@
   <div id="sleep-screen"></div>
   <div id="player-stage">
     <div id="yt-container">
-      <div id="yt-frame-slot" style="width:100%; height:100%;"></div>
-    </div>
-    <div id="drive-preview-container">
-      <iframe id="drive-preview-frame" allow="autoplay; fullscreen" allowfullscreen></iframe>
+      <div id="yt-layer-0" class="yt-layer active-layer"></div>
+      <div id="yt-layer-1" class="yt-layer"></div>
     </div>
     <div id="video-container"><video id="drive-video" autoplay muted playsinline></video></div>
     <div id="img-container"><img id="slide-img" src="" alt="Promo"></div>
@@ -342,7 +343,7 @@
 
     <!-- PANEL LISTA DE REPRODUCCION FULL -->
     <div id="full-playlist-panel" class="panel-box">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
         <h3 style="margin:0;">Carpetas de Video de esta TV (5 slots cada una)</h3>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
           <div class="sub-tabs">
@@ -364,7 +365,7 @@
     <!-- PANEL LISTA DE REPRODUCCION BOXES -->
     <div id="boxes-playlist-panel" class="panel-box" style="display:none;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
-        <h3 style="margin:0;">Lista de Reproducción Boxes (Drive + YouTube + Imágenes)</h3>
+        <h3 style="margin:0;">Lista de Reproducción Boxes (YouTube + Imágenes)</h3>
         <button class="btn-primary" onclick="addBoxesPlaylistItem()">+ Agregar Video o Imagen</button>
       </div>
       <div id="boxes-items-container"></div>
@@ -468,7 +469,7 @@
   const db = getDatabase(app);
 
   function empty5Slots() {
-    return Array.from({ length: 5 }, () => ({ type: 'drive', url: '', duration: 15, expiry: '' }));
+    return Array.from({ length: 5 }, () => ({ type: 'youtube', url: '', duration: 10, expiry: '' }));
   }
 
   function defaultFullScreenData(roleCafe, roleFood) {
@@ -502,9 +503,14 @@
   let playQueue = [];
   let currentIndex = 0;
   let slideTimer = null;
-  let ytPlayer = null;
   let ytReady = false;
   let currentDeg = "0";
+
+  // DOBLE REPRODUCTOR YOUTUBE PARA LOOP SIN BOTONES NI PAUSAS
+  let ytPlayers = [null, null];
+  let activeYtSlot = 0;
+  let ytSeamlessWatcher = null;
+  let ytSwitching = false;
 
   let activeFullCategoryTab = "CAFE";
   let activeFullPriceTab = "withPrice";
@@ -527,20 +533,36 @@
     }
   };
 
-  function destroyYouTubePlayer() {
-    if (ytPlayer && typeof ytPlayer.destroy === 'function') {
-      try { ytPlayer.destroy(); } catch (_) {}
+  function stopYtSeamlessWatcher() {
+    if (ytSeamlessWatcher) {
+      clearInterval(ytSeamlessWatcher);
+      ytSeamlessWatcher = null;
     }
-    ytPlayer = null;
-    const slot = document.getElementById('yt-frame-slot');
-    if (slot) slot.innerHTML = '';
   }
 
-  function clearDrivePreview() {
-    const dpBox = document.getElementById('drive-preview-container');
-    const dpFrame = document.getElementById('drive-preview-frame');
-    if (dpFrame) dpFrame.src = 'about:blank';
-    if (dpBox) dpBox.style.display = 'none';
+  function destroyYouTubePlayers() {
+    stopYtSeamlessWatcher();
+    ytSwitching = false;
+    [0, 1].forEach(idx => {
+      if (ytPlayers[idx] && typeof ytPlayers[idx].destroy === 'function') {
+        try { ytPlayers[idx].destroy(); } catch (_) {}
+      }
+      ytPlayers[idx] = null;
+      const layer = document.getElementById('yt-layer-' + idx);
+      if (layer) {
+        layer.innerHTML = '';
+        layer.classList.toggle('active-layer', idx === 0);
+      }
+    });
+    activeYtSlot = 0;
+  }
+
+  function setVisibleYtLayer(slotIdx) {
+    activeYtSlot = slotIdx;
+    const l0 = document.getElementById('yt-layer-0');
+    const l1 = document.getElementById('yt-layer-1');
+    if (l0) l0.classList.toggle('active-layer', slotIdx === 0);
+    if (l1) l1.classList.toggle('active-layer', slotIdx === 1);
   }
 
   function extractYtId(url) {
@@ -574,10 +596,6 @@
       return { kind: 'youtube', ytId };
     }
 
-    if (driveId) {
-      return { kind: 'drive_preview', src: `https://drive.google.com/file/d/${driveId}/preview?autoplay=1&mute=1` };
-    }
-
     return { kind: 'video', src: rawUrl };
   }
 
@@ -588,9 +606,9 @@
       for (let i = 0; i < Math.min(5, source.length); i++) {
         if (source[i]) {
           out[i] = {
-            type: source[i].type || 'drive',
+            type: source[i].type || 'youtube',
             url: source[i].url || '',
-            duration: source[i].duration || 15,
+            duration: source[i].duration || 10,
             expiry: source[i].expiry || ''
           };
         }
@@ -723,9 +741,10 @@
   window.toggleHud = () => {
     const hud = document.getElementById('player-hud');
     hud.classList.toggle('hud-hidden');
-    if (ytPlayer && ytPlayer.playVideo && ytPlayer.getPlayerState && ytPlayer.getPlayerState() !== 1) {
-      ytPlayer.mute();
-      ytPlayer.playVideo();
+    const activeP = ytPlayers[activeYtSlot];
+    if (activeP && activeP.playVideo && activeP.getPlayerState && activeP.getPlayerState() !== 1) {
+      activeP.mute();
+      activeP.playVideo();
     }
     const dVid = document.getElementById('drive-video');
     if (dVid && dVid.src && dVid.paused) {
@@ -739,8 +758,7 @@
     activeScreenId = null;
     playQueue = [];
     clearTimeout(slideTimer);
-    destroyYouTubePlayer();
-    clearDrivePreview();
+    destroyYouTubePlayers();
     const dVid = document.getElementById('drive-video');
     if (dVid) { dVid.pause(); dVid.removeAttribute('src'); dVid.load(); }
     history.replaceState(null, '', window.location.pathname);
@@ -792,15 +810,16 @@
     const sleepEl = document.getElementById('sleep-screen');
     sleepEl.style.display = isAwake ? 'none' : 'block';
     const dVid = document.getElementById('drive-video');
+    const activeP = ytPlayers[activeYtSlot];
 
     if (!isAwake) {
       clearTimeout(slideTimer);
-      if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo();
+      if (activeP && activeP.pauseVideo) activeP.pauseVideo();
       if (dVid && !dVid.paused) dVid.pause();
     } else {
-      if (ytPlayer && ytPlayer.playVideo && ytPlayer.getPlayerState && ytPlayer.getPlayerState() === 2) {
-        ytPlayer.mute();
-        ytPlayer.playVideo();
+      if (activeP && activeP.playVideo && activeP.getPlayerState && activeP.getPlayerState() === 2) {
+        activeP.mute();
+        activeP.playVideo();
       }
       if (dVid && dVid.src && dVid.paused && document.getElementById('video-container').style.display === 'flex') {
         dVid.play().catch(() => {});
@@ -861,75 +880,153 @@
     playNext();
   }
 
-  function playYouTubeVideo(vid, isSingleItem) {
-    destroyYouTubePlayer();
+  function createYtSlotInstance(slotIdx, vid, autoStart) {
+    if (ytPlayers[slotIdx] && typeof ytPlayers[slotIdx].destroy === 'function') {
+      try { ytPlayers[slotIdx].destroy(); } catch (_) {}
+    }
+    ytPlayers[slotIdx] = null;
 
-    const slot = document.getElementById('yt-frame-slot');
-    if (!slot) return;
+    const layer = document.getElementById('yt-layer-' + slotIdx);
+    if (!layer) return;
+    layer.innerHTML = '';
     const targetDiv = document.createElement('div');
-    targetDiv.id = 'yt-player-instance';
-    slot.appendChild(targetDiv);
+    targetDiv.id = 'yt-instance-' + slotIdx;
+    layer.appendChild(targetDiv);
 
-    const playerVars = {
-      autoplay: 1,
-      mute: 1,
-      controls: 0,
-      disablekb: 1,
-      fs: 0,
-      rel: 0,
-      modestbranding: 1,
-      playsinline: 1,
-      iv_load_policy: 3,
-      cc_load_policy: 0,
-      loop: isSingleItem ? 1 : 0,
-      playlist: isSingleItem ? vid : undefined,
-      vq: 'hd2160',
-      origin: window.location.origin
-    };
+    ytPlayers[slotIdx] = new YT.Player('yt-instance-' + slotIdx, {
+      videoId: vid,
+      playerVars: {
+        autoplay: 1,
+        mute: 1,
+        controls: 0,
+        disablekb: 1,
+        fs: 0,
+        rel: 0,
+        modestbranding: 1,
+        playsinline: 1,
+        iv_load_policy: 3,
+        cc_load_policy: 0,
+        vq: 'hd2160',
+        origin: window.location.origin
+      },
+      events: {
+        onReady: (e) => {
+          e.target.mute();
+          try {
+            if (e.target.setPlaybackQualityRange) e.target.setPlaybackQualityRange('hd1080', 'hd2160');
+            if (e.target.setPlaybackQuality) e.target.setPlaybackQuality('hd2160');
+          } catch (_) {}
 
-    if (ytReady && window.YT && window.YT.Player) {
-      ytPlayer = new YT.Player('yt-player-instance', {
-        videoId: vid,
-        playerVars,
-        events: {
-          onReady: (e) => {
-            e.target.mute();
-            try {
-              if (e.target.setPlaybackQualityRange) e.target.setPlaybackQualityRange('hd1080', 'hd2160');
-              if (e.target.setPlaybackQuality) e.target.setPlaybackQuality('hd2160');
-            } catch (_) {}
+          if (autoStart) {
             e.target.playVideo();
-          },
-          onStateChange: (e) => {
-            if (e.data === YT.PlayerState.ENDED && !isSingleItem) {
-              playNext();
-            }
-          },
-          onError: () => {
+          } else {
+            // Pre-buffer oculto: reproduce 250ms en silencio detras y queda listo en 0s sin cartel de pausa
+            e.target.playVideo();
+            setTimeout(() => {
+              if (activeYtSlot !== slotIdx && ytPlayers[slotIdx] && ytPlayers[slotIdx].pauseVideo) {
+                ytPlayers[slotIdx].pauseVideo();
+              }
+            }, 250);
+          }
+        },
+        onStateChange: (e) => {
+          if (e.data === YT.PlayerState.ENDED && activeYtSlot === slotIdx && !ytSwitching) {
+            triggerSeamlessYtSwap(vid);
+          }
+        },
+        onError: () => {
+          if (activeYtSlot === slotIdx) {
             setTimeout(playNext, 1500);
           }
         }
-      });
-    } else {
+      }
+    });
+  }
+
+  function triggerSeamlessYtSwap(vid) {
+    if (ytSwitching || !activeScreenId) return;
+    ytSwitching = true;
+
+    const nextSlot = activeYtSlot === 0 ? 1 : 0;
+    const oldSlot = activeYtSlot;
+    const nextP = ytPlayers[nextSlot];
+
+    if (nextP && typeof nextP.playVideo === 'function') {
+      nextP.mute();
+      nextP.playVideo();
+
+      // Espera 140ms para que el frame del reproductor B ya este pintado antes de traerlo al frente
       setTimeout(() => {
-        if (activeScreenId) playYouTubeVideo(vid, isSingleItem);
+        setVisibleYtLayer(nextSlot);
+        // Recrea el reproductor viejo en segundo plano (sin llamar nunca a seekTo!)
+        setTimeout(() => {
+          createYtSlotInstance(oldSlot, vid, false);
+          ytSwitching = false;
+        }, 400);
+      }, 140);
+    } else {
+      createYtSlotInstance(nextSlot, vid, true);
+      setTimeout(() => {
+        setVisibleYtLayer(nextSlot);
+        ytSwitching = false;
+      }, 300);
+    }
+  }
+
+  function playYouTubeSeamlessLoop(vid, isSingleItem) {
+    destroyYouTubePlayers();
+
+    if (!ytReady || !window.YT || !window.YT.Player) {
+      setTimeout(() => {
+        if (activeScreenId) playYouTubeSeamlessLoop(vid, isSingleItem);
       }, 400);
+      return;
+    }
+
+    setVisibleYtLayer(0);
+    createYtSlotInstance(0, vid, true);
+
+    if (isSingleItem) {
+      // Pre-carga el segundo reproductor detras a los 2 segundos de iniciado el primero
+      setTimeout(() => {
+        if (activeScreenId && playQueue.length === 1) {
+          createYtSlotInstance(1, vid, false);
+        }
+      }, 2000);
+
+      ytSeamlessWatcher = setInterval(() => {
+        if (ytSwitching || !activeScreenId) return;
+        const p = ytPlayers[activeYtSlot];
+        if (!p || typeof p.getCurrentTime !== 'function' || typeof p.getDuration !== 'function') return;
+
+        const dur = p.getDuration();
+        const cur = p.getCurrentTime();
+        // Cambia al reproductor B 0.40s antes de que YouTube llegue al final y muestre botones/pausa
+        if (dur > 2 && cur > 0 && (dur - cur) <= 0.40) {
+          triggerSeamlessYtSwap(vid);
+        }
+      }, 100);
+    } else {
+      ytSeamlessWatcher = setInterval(() => {
+        const p = ytPlayers[activeYtSlot];
+        if (p && typeof p.getPlayerState === 'function' && p.getPlayerState() === YT.PlayerState.ENDED) {
+          stopYtSeamlessWatcher();
+          playNext();
+        }
+      }, 250);
     }
   }
 
   function playNext() {
     clearTimeout(slideTimer);
     const ytBox = document.getElementById('yt-container');
-    const dpBox = document.getElementById('drive-preview-container');
-    const dpFrame = document.getElementById('drive-preview-frame');
     const vidBox = document.getElementById('video-container');
     const dVid = document.getElementById('drive-video');
     const imgBox = document.getElementById('img-container');
     const emptyBox = document.getElementById('empty-msg');
 
     if (!playQueue.length) {
-      destroyYouTubePlayer();
-      clearDrivePreview();
+      destroyYouTubePlayers();
       dVid.pause();
       dVid.removeAttribute('src');
       dVid.load();
@@ -949,35 +1046,14 @@
     const resolved = resolveMediaItem(item);
 
     if (resolved.kind === 'youtube') {
-      clearDrivePreview();
       dVid.pause();
       dVid.removeAttribute('src');
       vidBox.style.display = 'none';
       imgBox.style.display = 'none';
       ytBox.style.display = 'flex';
-      playYouTubeVideo(resolved.ytId, isSingleItem);
-    } else if (resolved.kind === 'drive_preview') {
-      destroyYouTubePlayer();
-      dVid.pause();
-      dVid.removeAttribute('src');
-      ytBox.style.display = 'none';
-      vidBox.style.display = 'none';
-      imgBox.style.display = 'none';
-      dpBox.style.display = 'flex';
-      dpFrame.src = resolved.src;
-
-      const secs = Math.max(5, parseInt(item.duration) || 15);
-      slideTimer = setTimeout(() => {
-        if (isSingleItem) {
-          dpFrame.src = resolved.src;
-          slideTimer = setTimeout(arguments.callee, secs * 1000);
-        } else {
-          playNext();
-        }
-      }, secs * 1000);
+      playYouTubeSeamlessLoop(resolved.ytId, isSingleItem);
     } else if (resolved.kind === 'video') {
-      destroyYouTubePlayer();
-      clearDrivePreview();
+      destroyYouTubePlayers();
       ytBox.style.display = 'none';
       imgBox.style.display = 'none';
       vidBox.style.display = 'flex';
@@ -989,8 +1065,7 @@
       dVid.muted = true;
       dVid.play().catch(() => {});
     } else {
-      destroyYouTubePlayer();
-      clearDrivePreview();
+      destroyYouTubePlayers();
       dVid.pause();
       dVid.removeAttribute('src');
       ytBox.style.display = 'none';
@@ -1095,14 +1170,14 @@
   };
 
   function getMediaTypeLabel(t) {
-    if (t === 'drive') return '📁 Video Google Drive / MP4';
     if (t === 'youtube') return '🎬 Video YouTube';
+    if (t === 'drive') return '📁 Video MP4 Directo';
     return '🖼️ Imagen / Placa';
   }
 
   function getMediaPlaceholder(t) {
-    if (t === 'drive') return 'https://drive.google.com/file/d/.../view o URL directa .mp4';
-    if (t === 'youtube') return 'https://youtu.be/...';
+    if (t === 'youtube') return 'https://youtu.be/... o https://www.youtube.com/watch?v=...';
+    if (t === 'drive') return 'https://.../video.mp4';
     return 'https://.../promo.png';
   }
 
@@ -1128,7 +1203,6 @@
           <div>
             <label>Tipo de archivo:</label>
             <select onchange="updateFullSlot(${idx}, 'type', this.value); renderFull5SlotsForm();">
-              <option value="drive" ${it.type==='drive'?'selected':''}>Video Google Drive / MP4</option>
               <option value="youtube" ${it.type==='youtube'?'selected':''}>Video de YouTube</option>
               <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa (Drive o URL)</option>
             </select>
@@ -1141,10 +1215,11 @@
           </div>
         </div>
         <div class="form-row" style="margin-bottom:0;">
+          ${it.type === 'image' ? `
           <div>
-            <label>Duración del video/imagen (segundos):</label>
-            <input type="number" min="3" max="300" value="${it.duration || 15}" oninput="updateFullSlot(${idx}, 'duration', this.value)">
-          </div>
+            <label>Duración en pantalla (segundos):</label>
+            <input type="number" min="3" max="120" value="${it.duration || 10}" oninput="updateFullSlot(${idx}, 'duration', this.value)">
+          </div>` : ''}
           <div>
             <label>Vencimiento automático (opcional):</label>
             <input type="date" value="${it.expiry || ''}" onchange="updateFullSlot(${idx}, 'expiry', this.value)">
@@ -1161,7 +1236,7 @@
 
   window.clearFullSlot = (idx) => {
     const folderKey = getActiveTempFullKey();
-    tempFullLists[folderKey][idx] = { type: 'drive', url: '', duration: 15, expiry: '' };
+    tempFullLists[folderKey][idx] = { type: 'youtube', url: '', duration: 10, expiry: '' };
     renderFull5SlotsForm();
   };
 
@@ -1181,7 +1256,6 @@
           <div>
             <label>Tipo de archivo:</label>
             <select onchange="updateBoxesItem(${idx}, 'type', this.value); renderBoxesPlaylistForm();">
-              <option value="drive" ${it.type==='drive'?'selected':''}>Video Google Drive / MP4</option>
               <option value="youtube" ${it.type==='youtube'?'selected':''}>Video de YouTube</option>
               <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa (Drive o URL)</option>
             </select>
@@ -1192,10 +1266,11 @@
           </div>
         </div>
         <div class="form-row">
+          ${it.type === 'image' ? `
           <div>
-            <label>Duración del video/imagen (segundos):</label>
-            <input type="number" min="3" max="300" value="${it.duration || 15}" onchange="updateBoxesItem(${idx}, 'duration', this.value)">
-          </div>
+            <label>Duración en pantalla (segundos):</label>
+            <input type="number" min="3" max="120" value="${it.duration || 10}" onchange="updateBoxesItem(${idx}, 'duration', this.value)">
+          </div>` : ''}
           <div>
             <label>Vencimiento automático (opcional):</label>
             <input type="date" value="${it.expiry || ''}" onchange="updateBoxesItem(${idx}, 'expiry', this.value)">
@@ -1206,7 +1281,7 @@
   }
 
   window.addBoxesPlaylistItem = () => {
-    tempBoxesItems.push({ type: 'drive', url: '', duration: 15, expiry: '' });
+    tempBoxesItems.push({ type: 'youtube', url: '', duration: 10, expiry: '' });
     renderBoxesPlaylistForm();
   };
   window.removeBoxesPlaylistItem = (idx) => { tempBoxesItems.splice(idx, 1); renderBoxesPlaylistForm(); };
