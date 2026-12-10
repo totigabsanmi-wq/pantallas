@@ -67,8 +67,8 @@
   #player-stage.rot-180 { width: 100vw; height: 100vh; transform: rotate(180deg); transform-origin: center center; }
   #player-stage.rot-270 { width: 100vh; height: 100vw; transform: rotate(270deg); transform-origin: center center; position: absolute; top: 50%; left: 50%; margin-top: -50vw; margin-left: -50vh; }
   
-  #yt-container, #img-container, #video-container { width: 100%; height: 100%; display: none; align-items: center; justify-content: center; position: relative; background: #000; }
-  #yt-container iframe { width: 100%; height: 100%; border: none; pointer-events: none; }
+  #yt-container, #drive-preview-container, #img-container, #video-container { width: 100%; height: 100%; display: none; align-items: center; justify-content: center; position: relative; background: #000; }
+  #yt-container iframe, #drive-preview-container iframe { width: 100%; height: 100%; border: none; pointer-events: none; }
   #img-container img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
   #video-container video { width: 100%; height: 100%; object-fit: contain; pointer-events: none; background: #000; }
   #sleep-screen { display: none; position: fixed; inset: 0; background: #000; z-index: 150; }
@@ -221,6 +221,9 @@
     <div id="yt-container">
       <div id="yt-frame-slot" style="width:100%; height:100%;"></div>
     </div>
+    <div id="drive-preview-container">
+      <iframe id="drive-preview-frame" allow="autoplay; fullscreen" allowfullscreen></iframe>
+    </div>
     <div id="video-container"><video id="drive-video" autoplay muted playsinline></video></div>
     <div id="img-container"><img id="slide-img" src="" alt="Promo"></div>
     <div id="empty-msg">No hay contenido cargado o vigente para esta carpeta.<br><small id="empty-msg-detail">Revisá la franja horaria (Cafetería / Comidas) y el modo (Con / Sin Precio) en Configuración.</small></div>
@@ -352,9 +355,6 @@
           </div>
         </div>
       </div>
-      <p style="color:#93c5fd; font-size:0.82rem; margin-bottom:12px;">
-        💡 <b>Recomendado:</b> Usá <b>Video Google Drive (.mp4)</b> ("Cualquier persona con el enlace") para bucle limpio al 100% sin botones ni carteles de YouTube.
-      </p>
       <div id="full-current-folder-banner" style="background:rgba(255,255,255,0.06); padding:9px 14px; border-radius:8px; font-size:0.86rem; font-weight:700; color:#fde047; margin-bottom:14px;">
         Editando: ☕ Cafetería • 💲 Con Precio (5 opciones)
       </div>
@@ -468,7 +468,7 @@
   const db = getDatabase(app);
 
   function empty5Slots() {
-    return Array.from({ length: 5 }, () => ({ type: 'drive', url: '', duration: 10, expiry: '' }));
+    return Array.from({ length: 5 }, () => ({ type: 'drive', url: '', duration: 15, expiry: '' }));
   }
 
   function defaultFullScreenData(roleCafe, roleFood) {
@@ -536,6 +536,13 @@
     if (slot) slot.innerHTML = '';
   }
 
+  function clearDrivePreview() {
+    const dpBox = document.getElementById('drive-preview-container');
+    const dpFrame = document.getElementById('drive-preview-frame');
+    if (dpFrame) dpFrame.src = 'about:blank';
+    if (dpBox) dpBox.style.display = 'none';
+  }
+
   function extractYtId(url) {
     if (!url) return null;
     const clean = url.trim();
@@ -568,7 +575,7 @@
     }
 
     if (driveId) {
-      return { kind: 'video', src: `https://drive.google.com/uc?export=download&id=${driveId}` };
+      return { kind: 'drive_preview', src: `https://drive.google.com/file/d/${driveId}/preview?autoplay=1&mute=1` };
     }
 
     return { kind: 'video', src: rawUrl };
@@ -583,7 +590,7 @@
           out[i] = {
             type: source[i].type || 'drive',
             url: source[i].url || '',
-            duration: source[i].duration || 10,
+            duration: source[i].duration || 15,
             expiry: source[i].expiry || ''
           };
         }
@@ -733,6 +740,7 @@
     playQueue = [];
     clearTimeout(slideTimer);
     destroyYouTubePlayer();
+    clearDrivePreview();
     const dVid = document.getElementById('drive-video');
     if (dVid) { dVid.pause(); dVid.removeAttribute('src'); dVid.load(); }
     history.replaceState(null, '', window.location.pathname);
@@ -912,6 +920,8 @@
   function playNext() {
     clearTimeout(slideTimer);
     const ytBox = document.getElementById('yt-container');
+    const dpBox = document.getElementById('drive-preview-container');
+    const dpFrame = document.getElementById('drive-preview-frame');
     const vidBox = document.getElementById('video-container');
     const dVid = document.getElementById('drive-video');
     const imgBox = document.getElementById('img-container');
@@ -919,6 +929,7 @@
 
     if (!playQueue.length) {
       destroyYouTubePlayer();
+      clearDrivePreview();
       dVid.pause();
       dVid.removeAttribute('src');
       dVid.load();
@@ -938,14 +949,35 @@
     const resolved = resolveMediaItem(item);
 
     if (resolved.kind === 'youtube') {
+      clearDrivePreview();
       dVid.pause();
       dVid.removeAttribute('src');
       vidBox.style.display = 'none';
       imgBox.style.display = 'none';
       ytBox.style.display = 'flex';
       playYouTubeVideo(resolved.ytId, isSingleItem);
+    } else if (resolved.kind === 'drive_preview') {
+      destroyYouTubePlayer();
+      dVid.pause();
+      dVid.removeAttribute('src');
+      ytBox.style.display = 'none';
+      vidBox.style.display = 'none';
+      imgBox.style.display = 'none';
+      dpBox.style.display = 'flex';
+      dpFrame.src = resolved.src;
+
+      const secs = Math.max(5, parseInt(item.duration) || 15);
+      slideTimer = setTimeout(() => {
+        if (isSingleItem) {
+          dpFrame.src = resolved.src;
+          slideTimer = setTimeout(arguments.callee, secs * 1000);
+        } else {
+          playNext();
+        }
+      }, secs * 1000);
     } else if (resolved.kind === 'video') {
       destroyYouTubePlayer();
+      clearDrivePreview();
       ytBox.style.display = 'none';
       imgBox.style.display = 'none';
       vidBox.style.display = 'flex';
@@ -958,6 +990,7 @@
       dVid.play().catch(() => {});
     } else {
       destroyYouTubePlayer();
+      clearDrivePreview();
       dVid.pause();
       dVid.removeAttribute('src');
       ytBox.style.display = 'none';
@@ -1062,13 +1095,13 @@
   };
 
   function getMediaTypeLabel(t) {
-    if (t === 'drive') return '📁 Video Google Drive (.mp4)';
+    if (t === 'drive') return '📁 Video Google Drive / MP4';
     if (t === 'youtube') return '🎬 Video YouTube';
     return '🖼️ Imagen / Placa';
   }
 
   function getMediaPlaceholder(t) {
-    if (t === 'drive') return 'https://drive.google.com/file/d/.../view?usp=sharing';
+    if (t === 'drive') return 'https://drive.google.com/file/d/.../view o URL directa .mp4';
     if (t === 'youtube') return 'https://youtu.be/...';
     return 'https://.../promo.png';
   }
@@ -1095,7 +1128,7 @@
           <div>
             <label>Tipo de archivo:</label>
             <select onchange="updateFullSlot(${idx}, 'type', this.value); renderFull5SlotsForm();">
-              <option value="drive" ${it.type==='drive'?'selected':''}>Video Google Drive (.mp4)</option>
+              <option value="drive" ${it.type==='drive'?'selected':''}>Video Google Drive / MP4</option>
               <option value="youtube" ${it.type==='youtube'?'selected':''}>Video de YouTube</option>
               <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa (Drive o URL)</option>
             </select>
@@ -1108,11 +1141,10 @@
           </div>
         </div>
         <div class="form-row" style="margin-bottom:0;">
-          ${it.type === 'image' ? `
           <div>
-            <label>Duración en pantalla (segundos):</label>
-            <input type="number" min="3" max="120" value="${it.duration || 10}" oninput="updateFullSlot(${idx}, 'duration', this.value)">
-          </div>` : ''}
+            <label>Duración del video/imagen (segundos):</label>
+            <input type="number" min="3" max="300" value="${it.duration || 15}" oninput="updateFullSlot(${idx}, 'duration', this.value)">
+          </div>
           <div>
             <label>Vencimiento automático (opcional):</label>
             <input type="date" value="${it.expiry || ''}" onchange="updateFullSlot(${idx}, 'expiry', this.value)">
@@ -1129,7 +1161,7 @@
 
   window.clearFullSlot = (idx) => {
     const folderKey = getActiveTempFullKey();
-    tempFullLists[folderKey][idx] = { type: 'drive', url: '', duration: 10, expiry: '' };
+    tempFullLists[folderKey][idx] = { type: 'drive', url: '', duration: 15, expiry: '' };
     renderFull5SlotsForm();
   };
 
@@ -1149,7 +1181,7 @@
           <div>
             <label>Tipo de archivo:</label>
             <select onchange="updateBoxesItem(${idx}, 'type', this.value); renderBoxesPlaylistForm();">
-              <option value="drive" ${it.type==='drive'?'selected':''}>Video Google Drive (.mp4)</option>
+              <option value="drive" ${it.type==='drive'?'selected':''}>Video Google Drive / MP4</option>
               <option value="youtube" ${it.type==='youtube'?'selected':''}>Video de YouTube</option>
               <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa (Drive o URL)</option>
             </select>
@@ -1160,11 +1192,10 @@
           </div>
         </div>
         <div class="form-row">
-          ${it.type === 'image' ? `
           <div>
-            <label>Duración en pantalla (segundos):</label>
-            <input type="number" min="3" max="120" value="${it.duration || 10}" onchange="updateBoxesItem(${idx}, 'duration', this.value)">
-          </div>` : ''}
+            <label>Duración del video/imagen (segundos):</label>
+            <input type="number" min="3" max="300" value="${it.duration || 15}" onchange="updateBoxesItem(${idx}, 'duration', this.value)">
+          </div>
           <div>
             <label>Vencimiento automático (opcional):</label>
             <input type="date" value="${it.expiry || ''}" onchange="updateBoxesItem(${idx}, 'expiry', this.value)">
@@ -1175,7 +1206,7 @@
   }
 
   window.addBoxesPlaylistItem = () => {
-    tempBoxesItems.push({ type: 'drive', url: '', duration: 10, expiry: '' });
+    tempBoxesItems.push({ type: 'drive', url: '', duration: 15, expiry: '' });
     renderBoxesPlaylistForm();
   };
   window.removeBoxesPlaylistItem = (idx) => { tempBoxesItems.splice(idx, 1); renderBoxesPlaylistForm(); };
