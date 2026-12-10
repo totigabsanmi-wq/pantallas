@@ -60,28 +60,15 @@
   .chip-food { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
   .chip-sleep { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
 
-  /* REPRODUCTOR PANTALLA COMPLETA */
+  /* REPRODUCTOR PANTALLA COMPLETA SIN ZOOM */
   #player-view { display: none; position: fixed; inset: 0; background: #000; z-index: 100; overflow: hidden; }
-  #player-stage { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; position: relative; transition: transform 0.25s ease; overflow: hidden; }
+  #player-stage { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; position: relative; transition: transform 0.25s ease; }
   #player-stage.rot-90 { width: 100vh; height: 100vw; transform: rotate(90deg); transform-origin: center center; position: absolute; top: 50%; left: 50%; margin-top: -50vw; margin-left: -50vh; }
   #player-stage.rot-180 { width: 100vw; height: 100vh; transform: rotate(180deg); transform-origin: center center; }
   #player-stage.rot-270 { width: 100vh; height: 100vw; transform: rotate(270deg); transform-origin: center center; position: absolute; top: 50%; left: 50%; margin-top: -50vw; margin-left: -50vh; }
   
-  #yt-container, #img-container, #video-container { width: 100%; height: 100%; display: none; align-items: center; justify-content: center; overflow: hidden; position: relative; background: #000; }
-  /* Recorta fisicamente la franja superior de titulo/logo y la inferior de YouTube */
-  #yt-container iframe {
-    position: absolute;
-    left: -2%;
-    top: -68px;
-    width: 104%;
-    height: calc(100% + 136px);
-    border: none;
-    pointer-events: none;
-  }
-  /* Cortina negra inicial solo al abrir la pantalla */
-  #yt-curtain { position: absolute; inset: 0; background: #000; z-index: 10; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; }
-  #yt-curtain.visible { opacity: 1; transition: none; }
-
+  #yt-container, #img-container, #video-container { width: 100%; height: 100%; display: none; align-items: center; justify-content: center; position: relative; background: #000; }
+  #yt-container iframe { width: 100%; height: 100%; border: none; pointer-events: none; }
   #img-container img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
   #video-container video { width: 100%; height: 100%; object-fit: contain; pointer-events: none; background: #000; }
   #sleep-screen { display: none; position: fixed; inset: 0; background: #000; z-index: 150; }
@@ -233,7 +220,6 @@
   <div id="player-stage">
     <div id="yt-container">
       <div id="yt-frame-slot" style="width:100%; height:100%;"></div>
-      <div id="yt-curtain"></div>
     </div>
     <div id="video-container"><video id="drive-video" autoplay muted playsinline></video></div>
     <div id="img-container"><img id="slide-img" src="" alt="Promo"></div>
@@ -353,7 +339,7 @@
 
     <!-- PANEL LISTA DE REPRODUCCION FULL -->
     <div id="full-playlist-panel" class="panel-box">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:10px;">
         <h3 style="margin:0;">Carpetas de Video de esta TV (5 slots cada una)</h3>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
           <div class="sub-tabs">
@@ -366,6 +352,9 @@
           </div>
         </div>
       </div>
+      <p style="color:#93c5fd; font-size:0.82rem; margin-bottom:12px;">
+        💡 <b>Recomendado:</b> Usá <b>Video Google Drive (.mp4)</b> ("Cualquier persona con el enlace") para bucle limpio al 100% sin botones ni carteles de YouTube.
+      </p>
       <div id="full-current-folder-banner" style="background:rgba(255,255,255,0.06); padding:9px 14px; border-radius:8px; font-size:0.86rem; font-weight:700; color:#fde047; margin-bottom:14px;">
         Editando: ☕ Cafetería • 💲 Con Precio (5 opciones)
       </div>
@@ -375,7 +364,7 @@
     <!-- PANEL LISTA DE REPRODUCCION BOXES -->
     <div id="boxes-playlist-panel" class="panel-box" style="display:none;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
-        <h3 style="margin:0;">Lista de Reproducción Boxes (YouTube + Drive + Imágenes)</h3>
+        <h3 style="margin:0;">Lista de Reproducción Boxes (Drive + YouTube + Imágenes)</h3>
         <button class="btn-primary" onclick="addBoxesPlaylistItem()">+ Agregar Video o Imagen</button>
       </div>
       <div id="boxes-items-container"></div>
@@ -479,7 +468,7 @@
   const db = getDatabase(app);
 
   function empty5Slots() {
-    return Array.from({ length: 5 }, () => ({ type: 'youtube', url: '', duration: 10, expiry: '' }));
+    return Array.from({ length: 5 }, () => ({ type: 'drive', url: '', duration: 10, expiry: '' }));
   }
 
   function defaultFullScreenData(roleCafe, roleFood) {
@@ -538,16 +527,6 @@
     }
   };
 
-  function showYtCurtainBriefly(ms = 750) {
-    const curtain = document.getElementById('yt-curtain');
-    if (!curtain) return;
-    curtain.classList.add('visible');
-    clearTimeout(curtain._hideTimer);
-    curtain._hideTimer = setTimeout(() => {
-      curtain.classList.remove('visible');
-    }, ms);
-  }
-
   function destroyYouTubePlayer() {
     if (ytPlayer && typeof ytPlayer.destroy === 'function') {
       try { ytPlayer.destroy(); } catch (_) {}
@@ -602,7 +581,7 @@
       for (let i = 0; i < Math.min(5, source.length); i++) {
         if (source[i]) {
           out[i] = {
-            type: source[i].type || 'youtube',
+            type: source[i].type || 'drive',
             url: source[i].url || '',
             duration: source[i].duration || 10,
             expiry: source[i].expiry || ''
@@ -875,7 +854,6 @@
   }
 
   function playYouTubeVideo(vid, isSingleItem) {
-    showYtCurtainBriefly(800);
     destroyYouTubePlayer();
 
     const slot = document.getElementById('yt-frame-slot');
@@ -915,11 +893,6 @@
             e.target.playVideo();
           },
           onStateChange: (e) => {
-            if (e.data === YT.PlayerState.PLAYING) {
-              const curtain = document.getElementById('yt-curtain');
-              if (curtain) curtain.classList.remove('visible');
-            }
-            // Solo avanza cuando hay 2 o mas videos; si hay 1 solo, loop=1&playlist=vid lo repite sin seekTo()
             if (e.data === YT.PlayerState.ENDED && !isSingleItem) {
               playNext();
             }
@@ -1089,14 +1062,14 @@
   };
 
   function getMediaTypeLabel(t) {
-    if (t === 'youtube') return '🎬 Video YouTube';
     if (t === 'drive') return '📁 Video Google Drive (.mp4)';
+    if (t === 'youtube') return '🎬 Video YouTube';
     return '🖼️ Imagen / Placa';
   }
 
   function getMediaPlaceholder(t) {
-    if (t === 'youtube') return 'https://youtu.be/... o https://www.youtube.com/watch?v=...';
     if (t === 'drive') return 'https://drive.google.com/file/d/.../view?usp=sharing';
+    if (t === 'youtube') return 'https://youtu.be/...';
     return 'https://.../promo.png';
   }
 
@@ -1122,8 +1095,8 @@
           <div>
             <label>Tipo de archivo:</label>
             <select onchange="updateFullSlot(${idx}, 'type', this.value); renderFull5SlotsForm();">
-              <option value="youtube" ${it.type==='youtube'?'selected':''}>Video de YouTube</option>
               <option value="drive" ${it.type==='drive'?'selected':''}>Video Google Drive (.mp4)</option>
+              <option value="youtube" ${it.type==='youtube'?'selected':''}>Video de YouTube</option>
               <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa (Drive o URL)</option>
             </select>
           </div>
@@ -1156,7 +1129,7 @@
 
   window.clearFullSlot = (idx) => {
     const folderKey = getActiveTempFullKey();
-    tempFullLists[folderKey][idx] = { type: 'youtube', url: '', duration: 10, expiry: '' };
+    tempFullLists[folderKey][idx] = { type: 'drive', url: '', duration: 10, expiry: '' };
     renderFull5SlotsForm();
   };
 
@@ -1176,8 +1149,8 @@
           <div>
             <label>Tipo de archivo:</label>
             <select onchange="updateBoxesItem(${idx}, 'type', this.value); renderBoxesPlaylistForm();">
-              <option value="youtube" ${it.type==='youtube'?'selected':''}>Video de YouTube</option>
               <option value="drive" ${it.type==='drive'?'selected':''}>Video Google Drive (.mp4)</option>
+              <option value="youtube" ${it.type==='youtube'?'selected':''}>Video de YouTube</option>
               <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa (Drive o URL)</option>
             </select>
           </div>
@@ -1202,7 +1175,7 @@
   }
 
   window.addBoxesPlaylistItem = () => {
-    tempBoxesItems.push({ type: 'youtube', url: '', duration: 10, expiry: '' });
+    tempBoxesItems.push({ type: 'drive', url: '', duration: 10, expiry: '' });
     renderBoxesPlaylistForm();
   };
   window.removeBoxesPlaylistItem = (idx) => { tempBoxesItems.splice(idx, 1); renderBoxesPlaylistForm(); };
