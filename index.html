@@ -23,29 +23,42 @@
 
   /* MENU PRINCIPAL */
   #menu-view { max-width: 1100px; margin: 0 auto; padding: 30px 20px; }
-  header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 20px; margin-bottom: 30px; flex-wrap: wrap; gap: 15px; }
+  header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 20px; margin-bottom: 24px; flex-wrap: wrap; gap: 15px; }
   .brand { display: flex; align-items: center; gap: 16px; }
   .sacoma-logo-wrap { width: 74px; height: 74px; flex-shrink: 0; filter: drop-shadow(0 4px 12px rgba(0, 82, 212, 0.45)); }
   .brand-text h1 { font-size: 1.45rem; font-weight: 700; }
   .brand-text p { color: var(--text-muted); font-size: 0.9rem; }
 
-  .btn-config { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 12px 20px; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
+  .header-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .price-toggle-pill { display: inline-flex; background: #040a14; border: 1px solid rgba(255,255,255,0.18); border-radius: 12px; padding: 4px; gap: 4px; }
+  .price-pill-btn { border: none; padding: 9px 15px; border-radius: 9px; font-size: 0.88rem; font-weight: 800; cursor: pointer; transition: 0.2s; background: transparent; color: var(--text-muted); }
+  .price-pill-btn.active-price { background: #10b981; color: #000; }
+  .price-pill-btn.active-noprice { background: #f59e0b; color: #000; }
+
+  .schedule-banner { background: rgba(0, 82, 212, 0.14); border: 1px solid rgba(0, 169, 224, 0.35); border-radius: 12px; padding: 12px 16px; margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 0.88rem; }
+  .schedule-banner strong { color: var(--ypf-cyan); }
+
+  .btn-config { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 11px 18px; border-radius: 10px; font-size: 0.95rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
   .btn-config:hover, .btn-config:focus { background: var(--ypf-blue); border-color: var(--ypf-cyan); outline: none; }
 
-  .section-title { display: flex; align-items: center; gap: 12px; margin: 25px 0 15px; font-size: 1.2rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+  .section-title { display: flex; align-items: center; gap: 12px; margin: 22px 0 15px; font-size: 1.15rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; flex-wrap: wrap; }
   .tag-full { background: var(--full-accent); padding: 4px 12px; border-radius: 6px; font-size: 0.85rem; }
   .tag-boxes { background: var(--boxes-accent); color: #000; padding: 4px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 800; }
 
   .grid-tv { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-bottom: 35px; }
-  .tv-card { background: var(--card-bg); border: 2px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 24px 20px; text-align: left; cursor: pointer; transition: 0.2s; position: relative; overflow: hidden; color: #fff; }
+  .tv-card { background: var(--card-bg); border: 2px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 22px 20px; text-align: left; cursor: pointer; transition: 0.2s; position: relative; overflow: hidden; color: #fff; }
   .tv-card:hover, .tv-card:focus { transform: translateY(-4px); border-color: var(--ypf-cyan); box-shadow: 0 10px 25px rgba(0,169,224,0.25); outline: none; }
   .tv-card.full-card::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 5px; background: var(--full-accent); }
   .tv-card.boxes-card::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 5px; background: var(--boxes-accent); }
-  .tv-logo { font-weight: 900; font-size: 1.1rem; margin-bottom: 8px; display: inline-block; padding: 3px 10px; border-radius: 5px; }
+  .tv-logo { font-weight: 900; font-size: 1.05rem; margin-bottom: 8px; display: inline-block; padding: 3px 10px; border-radius: 5px; }
   .full-card .tv-logo { background: rgba(227, 28, 121, 0.2); color: #ff69b4; }
   .boxes-card .tv-logo { background: rgba(255, 130, 0, 0.2); color: #ffaa44; }
-  .tv-card h3 { font-size: 1.4rem; margin-bottom: 5px; }
-  .tv-card span { font-size: 0.85rem; color: var(--text-muted); }
+  .tv-card h3 { font-size: 1.35rem; margin-bottom: 5px; }
+  .tv-card span { font-size: 0.84rem; color: var(--text-muted); display: block; }
+  .role-chip { display: inline-block; margin-top: 8px; padding: 3px 9px; border-radius: 6px; font-size: 0.76rem; font-weight: 800; }
+  .chip-cafe { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+  .chip-food { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+  .chip-sleep { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
 
   /* REPRODUCTOR PANTALLA COMPLETA */
   #player-view { display: none; position: fixed; inset: 0; background: #000; z-index: 100; overflow: hidden; }
@@ -84,14 +97,19 @@
   input, select { width: 100%; background: #060e1a; border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 10px 12px; border-radius: 8px; font-size: 0.95rem; }
   input:focus, select:focus { border-color: var(--ypf-cyan); outline: none; }
 
+  .sub-tabs { display: flex; gap: 8px; margin-bottom: 15px; flex-wrap: wrap; }
+  .sub-tab-btn { background: #060e1a; color: var(--text-muted); border: 1px solid rgba(255,255,255,0.15); padding: 9px 16px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.88rem; }
+  .sub-tab-btn.active-with { background: #10b981; color: #000; border-color: #10b981; }
+  .sub-tab-btn.active-without { background: #f59e0b; color: #000; border-color: #f59e0b; }
+
   .item-slot { background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 15px; margin-bottom: 12px; }
-  .slot-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 600; font-size: 0.9rem; }
-  .btn-del { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; }
+  .slot-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 700; font-size: 0.92rem; color: #e2e8f0; }
 
   .btn-primary { background: var(--ypf-blue); color: #fff; border: none; padding: 12px 24px; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: 0.2s; }
   .btn-primary:hover { background: #0072de; }
   .btn-success { background: #10b981; color: #000; border: none; padding: 14px 28px; border-radius: 10px; font-size: 1rem; font-weight: 800; cursor: pointer; }
   .btn-warning { background: #f59e0b; color: #000; border: none; padding: 12px 20px; border-radius: 10px; font-weight: 700; cursor: pointer; }
+  .btn-del { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; }
 
   /* CREADOR DE PLACAS */
   .maker-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
@@ -132,30 +150,50 @@
         <p>Cartelería Digital • Full & Boxes</p>
       </div>
     </div>
-    <button class="btn-config" onclick="openPinModal()">⚙ Configuración</button>
+
+    <div class="header-actions">
+      <!-- Selector Global Con Precio / Sin Precio -->
+      <div class="price-toggle-pill" title="Cambia en vivo el modo de precios en las 4 TVs de Full">
+        <button type="button" id="menu-btn-price" class="price-pill-btn active-price" onclick="setGlobalPriceMode(true)">💲 Con Precio</button>
+        <button type="button" id="menu-btn-noprice" class="price-pill-btn" onclick="setGlobalPriceMode(false)">🚫 Sin Precio</button>
+      </div>
+      <button class="btn-config" onclick="openPinModal()">⚙ Configuración</button>
+    </div>
   </header>
+
+  <div class="schedule-banner">
+    <div>
+      <strong>🕒 Rotación Automática Full:</strong>
+      <span id="menu-schedule-status">Calculando franja horaria...</span>
+    </div>
+    <span style="color:var(--text-muted); font-size:0.8rem;">06–12h y 16–20h: 3 Café / 1 Comidas • 12–16h y 20–22h: 3 Comidas / 1 Café • 22–06h: Apagadas</span>
+  </div>
 
   <div class="section-title"><span class="tag-full">TIENDA FULL</span> Pantallas Horizontales (16:9)</div>
   <div class="grid-tv">
     <button class="tv-card full-card" onclick="startScreen('full1')">
       <div class="tv-logo">FULL</div>
       <h3>Full TV 1</h3>
-      <span>Horizontal • Mostrador / Café</span>
+      <span>Horizontal • Pantalla 1</span>
+      <div id="badge-full1" class="role-chip chip-cafe">☕ Cafetería</div>
     </button>
     <button class="tv-card full-card" onclick="startScreen('full2')">
       <div class="tv-logo">FULL</div>
       <h3>Full TV 2</h3>
-      <span>Horizontal • Comidas / Combos</span>
+      <span>Horizontal • Pantalla 2</span>
+      <div id="badge-full2" class="role-chip chip-cafe">☕ Cafetería</div>
     </button>
     <button class="tv-card full-card" onclick="startScreen('full3')">
       <div class="tv-logo">FULL</div>
       <h3>Full TV 3</h3>
-      <span>Horizontal • Salón</span>
+      <span>Horizontal • Pantalla 3</span>
+      <div id="badge-full3" class="role-chip chip-cafe">☕ Cafetería</div>
     </button>
     <button class="tv-card full-card" onclick="startScreen('full4')">
       <div class="tv-logo">FULL</div>
       <h3>Full TV 4</h3>
-      <span>Horizontal • Promociones</span>
+      <span>Horizontal • Pantalla 4</span>
+      <div id="badge-full4" class="role-chip chip-food">🍔 Comidas / Promos</div>
     </button>
   </div>
 
@@ -224,6 +262,29 @@
 
   <!-- TAB 1: PANTALLAS -->
   <div id="tab-screens" class="tab-content">
+    <!-- Control Global Full en Configuración -->
+    <div class="panel-box" style="border-color: rgba(0, 169, 224, 0.4);">
+      <h3>⚡ Control Global de Tienda Full (Precios y Franja Horaria)</h3>
+      <div class="form-row">
+        <div>
+          <label>Modo de Precios Activo en Full:</label>
+          <div class="price-toggle-pill" style="width:100%; justify-content:space-between;">
+            <button type="button" id="cfg-btn-price" class="price-pill-btn active-price" style="flex:1;" onclick="setGlobalPriceMode(true)">💲 CON PRECIO</button>
+            <button type="button" id="cfg-btn-noprice" class="price-pill-btn" style="flex:1;" onclick="setGlobalPriceMode(false)">🚫 SIN PRECIO</button>
+          </div>
+        </div>
+        <div>
+          <label>Control de Rotación Horaria (Full TV 1 a 4):</label>
+          <select id="cfg-full-schedule-mode" onchange="setGlobalScheduleMode(this.value)">
+            <option value="AUTO">🕒 Automático según la hora real</option>
+            <option value="CAFE_3_1">☕ Forzar 3 Cafetería / 1 Comidas</option>
+            <option value="FOOD_3_1">🍔 Forzar 3 Comidas / 1 Cafetería</option>
+            <option value="SLEEP">🌙 Forzar Apagado Nocturno (22 a 06)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
     <div class="panel-box">
       <div class="form-row">
         <div>
@@ -237,13 +298,31 @@
             <option value="boxes2">Boxes TV 2 (Vertical)</option>
           </select>
         </div>
-        <div>
-          <label>Hora Encendido Automático:</label>
-          <input type="time" id="cfg-on-time" value="06:00">
+
+        <!-- Opciones específicas de rotación de rol para Full -->
+        <div id="full-role-cafe-box">
+          <label>Rol en 06–12h y 16–20h (3 Café / 1 Comidas):</label>
+          <select id="cfg-role-cafe">
+            <option value="CAFE">☕ Cafetería</option>
+            <option value="FOOD">🍔 Comidas y Promos</option>
+          </select>
         </div>
-        <div>
+        <div id="full-role-food-box">
+          <label>Rol en 12–16h y 20–22h (3 Comidas / 1 Café):</label>
+          <select id="cfg-role-food">
+            <option value="FOOD">🍔 Comidas y Promos</option>
+            <option value="CAFE">☕ Cafetería</option>
+          </select>
+        </div>
+
+        <!-- Horarios de Boxes (Full usa apagado automático 22:00 a 06:00) -->
+        <div id="boxes-on-box" style="display:none;">
+          <label>Hora Encendido Automático:</label>
+          <input type="time" id="cfg-on-time" value="08:00">
+        </div>
+        <div id="boxes-off-box" style="display:none;">
           <label>Hora Apagado (Pantalla Negra):</label>
-          <input type="time" id="cfg-off-time" value="23:59">
+          <input type="time" id="cfg-off-time" value="20:00">
         </div>
         <div id="rot-setting-box" style="display:none;">
           <label>Orientación Pantalla Boxes:</label>
@@ -257,12 +336,28 @@
       </div>
     </div>
 
-    <div class="panel-box">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
-        <h3 style="margin:0;">Lista de Reproducción (YouTube + Imágenes)</h3>
-        <button class="btn-primary" onclick="addPlaylistItem()">+ Agregar Video o Imagen</button>
+    <!-- PANEL LISTA DE REPRODUCCION FULL (5 OPCIONES CON PRECIO / 5 SIN PRECIO) -->
+    <div id="full-playlist-panel" class="panel-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
+        <h3 style="margin:0;">Videos / Imágenes de esta TV (5 opciones por modo)</h3>
+        <div class="sub-tabs" style="margin-bottom:0;">
+          <button type="button" id="subtab-with" class="sub-tab-btn active-with" onclick="switchFullPriceTab('withPrice')">💲 Con Precio (5 slots)</button>
+          <button type="button" id="subtab-without" class="sub-tab-btn" onclick="switchFullPriceTab('withoutPrice')">🚫 Sin Precio (5 slots)</button>
+        </div>
       </div>
-      <div id="playlist-items-container"></div>
+      <p style="color:var(--text-muted); font-size:0.83rem; margin-bottom:14px;">
+        Cargá hasta 5 videos de YouTube o imágenes para cada modo. Los espacios vacíos se omiten automáticamente.
+      </p>
+      <div id="full-slots-container"></div>
+    </div>
+
+    <!-- PANEL LISTA DE REPRODUCCION BOXES (INTACTO) -->
+    <div id="boxes-playlist-panel" class="panel-box" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+        <h3 style="margin:0;">Lista de Reproducción Boxes (YouTube + Imágenes)</h3>
+        <button class="btn-primary" onclick="addBoxesPlaylistItem()">+ Agregar Video o Imagen</button>
+      </div>
+      <div id="boxes-items-container"></div>
     </div>
 
     <div style="text-align:right;">
@@ -362,14 +457,20 @@
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
 
+  function empty5Slots() {
+    return Array.from({ length: 5 }, () => ({ type: 'youtube', url: '', duration: 10, expiry: '' }));
+  }
+
   let dbData = {
     pin: "1234",
     reloadToken: 1,
+    showPrices: true,
+    fullScheduleMode: "AUTO",
     screens: {
-      full1: { onTime: "06:00", offTime: "23:59", rotation: "0", items: [] },
-      full2: { onTime: "06:00", offTime: "23:59", rotation: "0", items: [] },
-      full3: { onTime: "06:00", offTime: "23:59", rotation: "0", items: [] },
-      full4: { onTime: "06:00", offTime: "23:59", rotation: "0", items: [] },
+      full1: { roleCafe: "CAFE", roleFood: "CAFE", withPrice: empty5Slots(), withoutPrice: empty5Slots(), items: [] },
+      full2: { roleCafe: "CAFE", roleFood: "FOOD", withPrice: empty5Slots(), withoutPrice: empty5Slots(), items: [] },
+      full3: { roleCafe: "CAFE", roleFood: "FOOD", withPrice: empty5Slots(), withoutPrice: empty5Slots(), items: [] },
+      full4: { roleCafe: "FOOD", roleFood: "FOOD", withPrice: empty5Slots(), withoutPrice: empty5Slots(), items: [] },
       boxes1: { onTime: "08:00", offTime: "20:00", rotation: "0", items: [] },
       boxes2: { onTime: "08:00", offTime: "20:00", rotation: "0", items: [] }
     }
@@ -383,26 +484,126 @@
   let ytPlayer = null;
   let ytReady = false;
   let currentDeg = "0";
+  let activeFullPriceTab = "withPrice";
+  let tempWithPrice = empty5Slots();
+  let tempWithoutPrice = empty5Slots();
+  let tempBoxesItems = [];
 
   const tag = document.createElement('script');
   tag.src = "https://www.youtube.com/iframe_api";
   document.head.appendChild(tag);
   window.onYouTubeIframeAPIReady = () => { ytReady = true; };
 
+  function normalizeFullSlots(arr, fallbackLegacyItems) {
+    const out = empty5Slots();
+    if (Array.isArray(arr) && arr.length > 0) {
+      for (let i = 0; i < 5; i++) {
+        if (arr[i]) {
+          out[i] = {
+            type: arr[i].type || 'youtube',
+            url: arr[i].url || '',
+            duration: arr[i].duration || 10,
+            expiry: arr[i].expiry || ''
+          };
+        }
+      }
+    } else if (Array.isArray(fallbackLegacyItems) && fallbackLegacyItems.length > 0) {
+      for (let i = 0; i < Math.min(5, fallbackLegacyItems.length); i++) {
+        out[i] = {
+          type: fallbackLegacyItems[i].type || 'youtube',
+          url: fallbackLegacyItems[i].url || '',
+          duration: fallbackLegacyItems[i].duration || 10,
+          expiry: fallbackLegacyItems[i].expiry || ''
+        };
+      }
+    }
+    return out;
+  }
+
+  function getActiveFullTimeBlock() {
+    const mode = dbData.fullScheduleMode || "AUTO";
+    if (mode !== "AUTO") return mode;
+    const h = new Date().getHours();
+    // 22:00 a 05:59 -> Apagadas automáticamente
+    if (h >= 22 || h < 6) return "SLEEP";
+    // 06:00 a 11:59 y 16:00 a 19:59 -> 3 Cafetería / 1 Comidas
+    if ((h >= 6 && h < 12) || (h >= 16 && h < 20)) return "CAFE_3_1";
+    // 12:00 a 15:59 y 20:00 a 21:59 -> 3 Comidas / 1 Cafetería
+    return "FOOD_3_1";
+  }
+
+  function getFullTvRole(screenId, block) {
+    if (block === "SLEEP") return "SLEEP";
+    const scr = dbData.screens[screenId] || {};
+    if (block === "CAFE_3_1") return scr.roleCafe || (screenId === "full4" ? "FOOD" : "CAFE");
+    return scr.roleFood || (screenId === "full1" ? "CAFE" : "FOOD");
+  }
+
+  function updateGlobalUI() {
+    const showP = dbData.showPrices !== false;
+    const btnsPrice = [document.getElementById('menu-btn-price'), document.getElementById('cfg-btn-price')];
+    const btnsNoPrice = [document.getElementById('menu-btn-noprice'), document.getElementById('cfg-btn-noprice')];
+
+    btnsPrice.forEach(b => {
+      if (!b) return;
+      b.className = 'price-pill-btn' + (showP ? ' active-price' : '');
+    });
+    btnsNoPrice.forEach(b => {
+      if (!b) return;
+      b.className = 'price-pill-btn' + (!showP ? ' active-noprice' : '');
+    });
+
+    const schedSel = document.getElementById('cfg-full-schedule-mode');
+    if (schedSel) schedSel.value = dbData.fullScheduleMode || "AUTO";
+
+    const block = getActiveFullTimeBlock();
+    const statusEl = document.getElementById('menu-schedule-status');
+    if (statusEl) {
+      if (block === "SLEEP") statusEl.textContent = "🌙 Apagado Nocturno (22:00 a 06:00 hs)";
+      else if (block === "CAFE_3_1") statusEl.textContent = "☕ Franja Cafetería (3 TVs Cafetería + 1 TV Comidas/Promos)";
+      else statusEl.textContent = "🍔 Franja Comidas (3 TVs Comidas/Promos + 1 TV Cafetería)";
+    }
+
+    ['full1', 'full2', 'full3', 'full4'].forEach(id => {
+      const badge = document.getElementById('badge-' + id);
+      if (!badge) return;
+      const role = getFullTvRole(id, block);
+      if (role === "SLEEP") {
+        badge.className = "role-chip chip-sleep";
+        badge.textContent = "🌙 Apagada (22-06h)";
+      } else if (role === "CAFE") {
+        badge.className = "role-chip chip-cafe";
+        badge.textContent = "☕ Cafetería";
+      } else {
+        badge.className = "role-chip chip-food";
+        badge.textContent = "🍔 Comidas / Promos";
+      }
+    });
+  }
+
   onValue(ref(db, 'estacionConfig'), (snapshot) => {
     const val = snapshot.val();
     if (val) {
-      dbData = { ...dbData, ...val, screens: { ...dbData.screens, ...(val.screens || {}) } };
+      dbData = {
+        ...dbData,
+        ...val,
+        showPrices: val.showPrices !== undefined ? Boolean(val.showPrices) : true,
+        fullScheduleMode: val.fullScheduleMode || "AUTO",
+        screens: { ...dbData.screens, ...(val.screens || {}) }
+      };
       if (currentReloadToken !== null && val.reloadToken !== currentReloadToken) {
         location.reload();
       }
       currentReloadToken = val.reloadToken || 1;
+      updateGlobalUI();
       if (activeScreenId) {
         applyRotation((dbData.screens[activeScreenId] && dbData.screens[activeScreenId].rotation) || "0");
+        checkScheduleLoop();
         refreshActivePlaylist();
       }
     } else {
       set(ref(db, 'estacionConfig'), dbData);
+      updateGlobalUI();
     }
   });
 
@@ -410,6 +611,20 @@
   if (params.get('tv') && dbData.screens[params.get('tv')]) {
     setTimeout(() => window.startScreen(params.get('tv')), 600);
   }
+
+  window.setGlobalPriceMode = async (showPrices) => {
+    dbData.showPrices = showPrices;
+    updateGlobalUI();
+    await update(ref(db, 'estacionConfig'), { showPrices });
+    showToast(showPrices ? "💲 Modo CON PRECIO activado en Full" : "🚫 Modo SIN PRECIO activado en Full");
+  };
+
+  window.setGlobalScheduleMode = async (mode) => {
+    dbData.fullScheduleMode = mode;
+    updateGlobalUI();
+    await update(ref(db, 'estacionConfig'), { fullScheduleMode: mode });
+    showToast("🕒 Franja horaria actualizada");
+  };
 
   window.startScreen = (screenId) => {
     activeScreenId = screenId;
@@ -472,22 +687,60 @@
 
   function checkScheduleLoop() {
     if (!activeScreenId) return;
-    const scr = dbData.screens[activeScreenId] || {};
-    const now = new Date();
-    const hhmm = String(now.getHours()).padStart(2,'0') + ":" + String(now.getMinutes()).padStart(2,'0');
-    const onT = scr.onTime || "00:00";
-    const offT = scr.offTime || "23:59";
-    
-    let isAwake = (onT <= offT) ? (hhmm >= onT && hhmm <= offT) : (hhmm >= onT || hhmm <= offT);
-    document.getElementById('sleep-screen').style.display = isAwake ? 'none' : 'block';
-    setTimeout(checkScheduleLoop, 20000);
+    const isFull = activeScreenId.startsWith('full');
+    let isAwake = true;
+
+    if (isFull) {
+      // Full: apagado automático de 22:00 a 06:00 hs
+      const block = getActiveFullTimeBlock();
+      isAwake = block !== "SLEEP";
+    } else {
+      // Boxes: usa su propio horario configurado
+      const scr = dbData.screens[activeScreenId] || {};
+      const now = new Date();
+      const hhmm = String(now.getHours()).padStart(2,'0') + ":" + String(now.getMinutes()).padStart(2,'0');
+      const onT = scr.onTime || "08:00";
+      const offT = scr.offTime || "20:00";
+      isAwake = (onT <= offT) ? (hhmm >= onT && hhmm <= offT) : (hhmm >= onT || hhmm <= offT);
+    }
+
+    const sleepEl = document.getElementById('sleep-screen');
+    sleepEl.style.display = isAwake ? 'none' : 'block';
+
+    if (!isAwake) {
+      clearTimeout(slideTimer);
+      if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo();
+    } else if (ytPlayer && ytPlayer.playVideo && ytPlayer.getPlayerState && ytPlayer.getPlayerState() === 2) {
+      ytPlayer.playVideo();
+    }
   }
 
+  // Revisa cada 10 segundos cambios de hora y actualiza badges
+  setInterval(() => {
+    updateGlobalUI();
+    if (activeScreenId) {
+      checkScheduleLoop();
+      refreshActivePlaylist();
+    }
+  }, 10000);
+
   function refreshActivePlaylist() {
-    const scr = dbData.screens[activeScreenId] || { items: [] };
+    if (!activeScreenId) return;
+    const scr = dbData.screens[activeScreenId] || {};
     const today = new Date().toISOString().split('T')[0];
-    const validItems = (scr.items || []).filter(it => {
-      if (!it.url) return false;
+
+    let sourceItems = [];
+    if (activeScreenId.startsWith('full')) {
+      const slots = dbData.showPrices !== false
+        ? normalizeFullSlots(scr.withPrice, scr.items)
+        : normalizeFullSlots(scr.withoutPrice, scr.items);
+      sourceItems = slots;
+    } else {
+      sourceItems = scr.items || [];
+    }
+
+    const validItems = sourceItems.filter(it => {
+      if (!it || !it.url || !it.url.trim()) return false;
       if (it.expiry && it.expiry < today) return false;
       return true;
     });
@@ -511,6 +764,7 @@
     const emptyBox = document.getElementById('empty-msg');
 
     if (!playQueue.length) {
+      if (ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo();
       ytBox.style.display = 'none';
       imgBox.style.display = 'none';
       emptyBox.style.display = 'block';
@@ -569,6 +823,7 @@
       closePinModal();
       document.getElementById('menu-view').style.display = 'none';
       document.getElementById('config-view').style.display = 'block';
+      updateGlobalUI();
       loadScreenForm();
       drawPlaca();
     } else {
@@ -588,74 +843,162 @@
     btn.classList.add('active');
   };
 
-  let tempItems = [];
-  window.loadScreenForm = () => {
-    const id = document.getElementById('edit-screen-select').value;
-    const scr = dbData.screens[id] || { onTime: "06:00", offTime: "23:59", rotation: "0", items: [] };
-    document.getElementById('cfg-on-time').value = scr.onTime || "06:00";
-    document.getElementById('cfg-off-time').value = scr.offTime || "23:59";
-    document.getElementById('cfg-rotation').value = scr.rotation || "0";
-    document.getElementById('rot-setting-box').style.display = id.startsWith('boxes') ? 'block' : 'none';
-    tempItems = JSON.parse(JSON.stringify(scr.items || []));
-    renderPlaylistForm();
+  window.switchFullPriceTab = (tabKey) => {
+    activeFullPriceTab = tabKey;
+    document.getElementById('subtab-with').className = 'sub-tab-btn' + (tabKey === 'withPrice' ? ' active-with' : '');
+    document.getElementById('subtab-without').className = 'sub-tab-btn' + (tabKey === 'withoutPrice' ? ' active-without' : '');
+    renderFull5SlotsForm();
   };
 
-  function renderPlaylistForm() {
-    const box = document.getElementById('playlist-items-container');
-    if (!tempItems.length) {
-      box.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">No hay elementos cargados. Tocá "+ Agregar Video o Imagen".</p>';
-      return;
+  window.loadScreenForm = () => {
+    const id = document.getElementById('edit-screen-select').value;
+    const isFull = id.startsWith('full');
+    const scr = dbData.screens[id] || {};
+
+    document.getElementById('full-role-cafe-box').style.display = isFull ? 'block' : 'none';
+    document.getElementById('full-role-food-box').style.display = isFull ? 'block' : 'none';
+    document.getElementById('full-playlist-panel').style.display = isFull ? 'block' : 'none';
+
+    document.getElementById('boxes-on-box').style.display = isFull ? 'none' : 'block';
+    document.getElementById('boxes-off-box').style.display = isFull ? 'none' : 'block';
+    document.getElementById('rot-setting-box').style.display = isFull ? 'none' : 'block';
+    document.getElementById('boxes-playlist-panel').style.display = isFull ? 'none' : 'block';
+
+    if (isFull) {
+      document.getElementById('cfg-role-cafe').value = scr.roleCafe || (id === 'full4' ? 'FOOD' : 'CAFE');
+      document.getElementById('cfg-role-food').value = scr.roleFood || (id === 'full1' ? 'CAFE' : 'FOOD');
+      tempWithPrice = normalizeFullSlots(scr.withPrice, scr.items);
+      tempWithoutPrice = normalizeFullSlots(scr.withoutPrice, []);
+      switchFullPriceTab(activeFullPriceTab);
+    } else {
+      document.getElementById('cfg-on-time').value = scr.onTime || "08:00";
+      document.getElementById('cfg-off-time').value = scr.offTime || "20:00";
+      document.getElementById('cfg-rotation').value = scr.rotation || "0";
+      tempBoxesItems = JSON.parse(JSON.stringify(scr.items || []));
+      renderBoxesPlaylistForm();
     }
-    box.innerHTML = tempItems.map((it, idx) => `
+  };
+
+  function renderFull5SlotsForm() {
+    const box = document.getElementById('full-slots-container');
+    const list = activeFullPriceTab === 'withPrice' ? tempWithPrice : tempWithoutPrice;
+    const modeLabel = activeFullPriceTab === 'withPrice' ? 'Con Precio' : 'Sin Precio';
+
+    box.innerHTML = list.map((it, idx) => `
       <div class="item-slot">
         <div class="slot-header">
-          <span>#${idx + 1} • ${it.type === 'youtube' ? '🎬 Video YouTube' : '🖼️ Imagen / Placa'}</span>
-          <button class="btn-del" onclick="removePlaylistItem(${idx})">Quitar</button>
+          <span>Opción #${idx + 1} (${modeLabel}) • ${it.type === 'youtube' ? '🎬 Video YouTube' : '🖼️ Imagen / Placa'}</span>
+          ${it.url ? `<button type="button" class="btn-del" onclick="clearFullSlot(${idx})">Limpiar</button>` : ''}
         </div>
         <div class="form-row">
           <div>
             <label>Tipo:</label>
-            <select onchange="updateItem(${idx}, 'type', this.value); renderPlaylistForm();">
-              <option value="youtube" ${it.type==='youtube'?'selected':''}>Video de YouTube (No listado)</option>
-              <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa (URL directa)</option>
+            <select onchange="updateFullSlot(${idx}, 'type', this.value); renderFull5SlotsForm();">
+              <option value="youtube" ${it.type==='youtube'?'selected':''}>Video de YouTube</option>
+              <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa (URL)</option>
             </select>
           </div>
           <div style="grid-column: span 2;">
             <label>${it.type==='youtube' ? 'Link de YouTube:' : 'Link directo de Imagen (.jpg/.png):'}</label>
-            <input type="text" value="${it.url || ''}" placeholder="${it.type==='youtube' ? 'https://youtu.be/...' : 'https://.../promo.png'}" onchange="updateItem(${idx}, 'url', this.value)">
+            <input type="text" value="${(it.url || '').replace(/"/g, '&quot;')}"
+              placeholder="${it.type==='youtube' ? 'https://youtu.be/...' : 'https://.../promo.png'}"
+              oninput="updateFullSlot(${idx}, 'url', this.value)">
           </div>
         </div>
-        <div class="form-row">
+        <div class="form-row" style="margin-bottom:0;">
           ${it.type === 'image' ? `
           <div>
             <label>Duración en pantalla (segundos):</label>
-            <input type="number" min="3" max="120" value="${it.duration || 10}" onchange="updateItem(${idx}, 'duration', this.value)">
+            <input type="number" min="3" max="120" value="${it.duration || 10}" oninput="updateFullSlot(${idx}, 'duration', this.value)">
           </div>` : ''}
           <div>
             <label>Vencimiento automático (opcional):</label>
-            <input type="date" value="${it.expiry || ''}" onchange="updateItem(${idx}, 'expiry', this.value)">
+            <input type="date" value="${it.expiry || ''}" onchange="updateFullSlot(${idx}, 'expiry', this.value)">
           </div>
         </div>
       </div>
     `).join('');
   }
 
-  window.addPlaylistItem = () => {
-    tempItems.push({ type: 'youtube', url: '', duration: 10, expiry: '' });
-    renderPlaylistForm();
+  window.updateFullSlot = (idx, key, val) => {
+    const list = activeFullPriceTab === 'withPrice' ? tempWithPrice : tempWithoutPrice;
+    list[idx][key] = val;
   };
-  window.removePlaylistItem = (idx) => { tempItems.splice(idx, 1); renderPlaylistForm(); };
-  window.updateItem = (idx, key, val) => { tempItems[idx][key] = val; };
+
+  window.clearFullSlot = (idx) => {
+    const list = activeFullPriceTab === 'withPrice' ? tempWithPrice : tempWithoutPrice;
+    list[idx] = { type: 'youtube', url: '', duration: 10, expiry: '' };
+    renderFull5SlotsForm();
+  };
+
+  function renderBoxesPlaylistForm() {
+    const box = document.getElementById('boxes-items-container');
+    if (!tempBoxesItems.length) {
+      box.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">No hay elementos cargados. Tocá "+ Agregar Video o Imagen".</p>';
+      return;
+    }
+    box.innerHTML = tempBoxesItems.map((it, idx) => `
+      <div class="item-slot">
+        <div class="slot-header">
+          <span>#${idx + 1} • ${it.type === 'youtube' ? '🎬 Video YouTube' : '🖼️ Imagen / Placa'}</span>
+          <button class="btn-del" onclick="removeBoxesPlaylistItem(${idx})">Quitar</button>
+        </div>
+        <div class="form-row">
+          <div>
+            <label>Tipo:</label>
+            <select onchange="updateBoxesItem(${idx}, 'type', this.value); renderBoxesPlaylistForm();">
+              <option value="youtube" ${it.type==='youtube'?'selected':''}>Video de YouTube (No listado)</option>
+              <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa (URL directa)</option>
+            </select>
+          </div>
+          <div style="grid-column: span 2;">
+            <label>${it.type==='youtube' ? 'Link de YouTube:' : 'Link directo de Imagen (.jpg/.png):'}</label>
+            <input type="text" value="${it.url || ''}" placeholder="${it.type==='youtube' ? 'https://youtu.be/...' : 'https://.../promo.png'}" onchange="updateBoxesItem(${idx}, 'url', this.value)">
+          </div>
+        </div>
+        <div class="form-row">
+          ${it.type === 'image' ? `
+          <div>
+            <label>Duración en pantalla (segundos):</label>
+            <input type="number" min="3" max="120" value="${it.duration || 10}" onchange="updateBoxesItem(${idx}, 'duration', this.value)">
+          </div>` : ''}
+          <div>
+            <label>Vencimiento automático (opcional):</label>
+            <input type="date" value="${it.expiry || ''}" onchange="updateBoxesItem(${idx}, 'expiry', this.value)">
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  window.addBoxesPlaylistItem = () => {
+    tempBoxesItems.push({ type: 'youtube', url: '', duration: 10, expiry: '' });
+    renderBoxesPlaylistForm();
+  };
+  window.removeBoxesPlaylistItem = (idx) => { tempBoxesItems.splice(idx, 1); renderBoxesPlaylistForm(); };
+  window.updateBoxesItem = (idx, key, val) => { tempBoxesItems[idx][key] = val; };
 
   window.saveCurrentScreen = async () => {
     const id = document.getElementById('edit-screen-select').value;
-    const payload = {
-      onTime: document.getElementById('cfg-on-time').value,
-      offTime: document.getElementById('cfg-off-time').value,
-      rotation: document.getElementById('cfg-rotation').value,
-      items: tempItems
-    };
-    await set(ref(db, `estacionConfig/screens/${id}`), payload);
+    const isFull = id.startsWith('full');
+
+    if (isFull) {
+      const payload = {
+        roleCafe: document.getElementById('cfg-role-cafe').value,
+        roleFood: document.getElementById('cfg-role-food').value,
+        withPrice: tempWithPrice,
+        withoutPrice: tempWithoutPrice
+      };
+      await set(ref(db, `estacionConfig/screens/${id}`), payload);
+    } else {
+      const payload = {
+        onTime: document.getElementById('cfg-on-time').value,
+        offTime: document.getElementById('cfg-off-time').value,
+        rotation: document.getElementById('cfg-rotation').value,
+        items: tempBoxesItems
+      };
+      await set(ref(db, `estacionConfig/screens/${id}`), payload);
+    }
     showToast("✓ Pantalla actualizada en vivo");
   };
 
@@ -763,6 +1106,8 @@
     link.href = document.getElementById('placa-canvas').toDataURL('image/png');
     link.click();
   };
+
+  updateGlobalUI();
 </script>
 </body>
 </html>
