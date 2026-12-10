@@ -75,7 +75,7 @@
   .vid-slot.active-vid { opacity: 1; z-index: 2; }
 
   #sleep-screen { display: none; position: fixed; inset: 0; background: #000; z-index: 150; }
-  #empty-msg { color: #64748b; font-size: 1.25rem; text-align: center; padding: 20px; line-height: 1.5; }
+  #empty-msg { color: #94a3b8; font-size: 1.2rem; text-align: center; padding: 24px; line-height: 1.6; max-width: 680px; }
 
   /* CAPA INVISIBLE PARA CAPTURAR CLICS/TOQUES EN TODA LA PANTALLA */
   #click-catcher { position: fixed; inset: 0; z-index: 180; cursor: pointer; background: transparent; }
@@ -109,7 +109,14 @@
   .sub-tab-btn.active-without { background: #f59e0b; color: #000; border-color: #f59e0b; }
 
   .item-slot { background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 15px; margin-bottom: 12px; }
-  .slot-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 700; font-size: 0.92rem; color: #e2e8f0; }
+  .slot-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 700; font-size: 0.92rem; color: #e2e8f0; flex-wrap: wrap; gap: 8px; }
+
+  .upload-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .btn-upload { background: #0284c7; color: #fff; border: 1px solid #38bdf8; padding: 9px 15px; border-radius: 8px; font-size: 0.86rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.15s; }
+  .btn-upload:hover { background: #0369a1; }
+  .progress-wrap { flex: 1; min-width: 160px; background: #040a14; border-radius: 8px; height: 22px; overflow: hidden; border: 1px solid rgba(255,255,255,0.15); display: none; position: relative; }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #00a9e0, #10b981); transition: width 0.15s; }
+  .progress-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.76rem; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000; }
 
   .btn-primary { background: var(--ypf-blue); color: #fff; border: none; padding: 12px 24px; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: 0.2s; }
   .btn-primary:hover { background: #0072de; }
@@ -229,7 +236,10 @@
       <video id="drive-video-1" class="vid-slot" muted playsinline preload="auto"></video>
     </div>
     <div id="img-container"><img id="slide-img" src="" alt="Promo"></div>
-    <div id="empty-msg">No hay contenido cargado o vigente para esta carpeta.<br><small id="empty-msg-detail">Revisá la franja horaria (Cafetería / Comidas) y el modo (Con / Sin Precio) en Configuración.</small></div>
+    <div id="empty-msg">
+      <div id="empty-msg-title">No hay contenido cargado o vigente para esta carpeta.</div>
+      <small id="empty-msg-detail">Revisá la franja horaria (Cafetería / Comidas) y el modo (Con / Sin Precio) en Configuración.</small>
+    </div>
   </div>
   <div id="click-catcher" onclick="toggleHud()"></div>
   <div id="player-hud">
@@ -255,7 +265,7 @@
       </svg>
       <div>
         <h2>Configuración de Pantallas</h2>
-        <p style="color:var(--text-muted); font-size:0.9rem;">Google Drive MP4 sin cortes • YouTube • Imágenes</p>
+        <p style="color:var(--text-muted); font-size:0.9rem;">Subida directa de MP4 e Imágenes • Sin pantalla negra</p>
       </div>
     </div>
     <div style="display:flex; gap:10px; flex-wrap:wrap;">
@@ -267,7 +277,7 @@
   <div class="tabs">
     <button class="tab-btn active" onclick="switchTab('tab-screens', this)">📺 Pantallas y Contenido</button>
     <button class="tab-btn" onclick="switchTab('tab-maker', this)">🎨 Creador de Placas</button>
-    <button class="tab-btn" onclick="switchTab('tab-security', this)">🔒 Clave y Sistema</button>
+    <button class="tab-btn" onclick="switchTab('tab-security', this)">☁️ Nube y Clave</button>
   </div>
 
   <!-- TAB 1: PANTALLAS -->
@@ -358,19 +368,16 @@
           </div>
         </div>
       </div>
-      <div id="full-current-folder-banner" style="background:rgba(255,255,255,0.06); padding:9px 14px; border-radius:8px; font-size:0.86rem; font-weight:700; color:#fde047; margin-bottom:10px;">
+      <div id="full-current-folder-banner" style="background:rgba(255,255,255,0.06); padding:9px 14px; border-radius:8px; font-size:0.86rem; font-weight:700; color:#fde047; margin-bottom:14px;">
         Editando: ☕ Cafetería • 💲 Con Precio (5 opciones)
       </div>
-      <p style="color:var(--text-muted); font-size:0.8rem; margin-bottom:14px;">
-        💡 <strong>Para usar Google Drive:</strong> Subí el MP4 (&lt;100 MB), ponelo como <em>"Cualquier persona con el enlace"</em> y pegá el link acá. Se precarga en segundo plano sin pantalla negra.
-      </p>
       <div id="full-slots-container"></div>
     </div>
 
     <!-- PANEL LISTA DE REPRODUCCION BOXES -->
     <div id="boxes-playlist-panel" class="panel-box" style="display:none;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
-        <h3 style="margin:0;">Lista de Reproducción Boxes (Drive MP4 + YouTube + Imágenes)</h3>
+        <h3 style="margin:0;">Lista de Reproducción Boxes (MP4 Subido + Imágenes + YouTube)</h3>
         <button class="btn-primary" onclick="addBoxesPlaylistItem()">+ Agregar Video o Imagen</button>
       </div>
       <div id="boxes-items-container"></div>
@@ -417,9 +424,6 @@
             <input type="text" id="mk-sub" value="Válido todos los días • Pagando con App YPF" oninput="drawPlaca()">
           </div>
           <button class="btn-success" onclick="downloadPlaca()">⬇ Descargar Placa PNG</button>
-          <p style="color:var(--text-muted); font-size:0.8rem; margin-top:10px;">
-            Tip: Subí la imagen descargada a Google Drive ("Cualquier persona con el enlace"), copiá el enlace y pegalo en la lista de la TV.
-          </p>
         </div>
         <div style="display:flex; flex-direction:column; align-items:center; justify-content:center;">
           <canvas id="placa-canvas" width="1280" height="720"></canvas>
@@ -428,10 +432,28 @@
     </div>
   </div>
 
-  <!-- TAB 3: SEGURIDAD -->
+  <!-- TAB 3: NUBE Y CLAVE -->
   <div id="tab-security" class="tab-content" style="display:none;">
-    <div class="panel-box" style="max-width:450px;">
-      <h3>PIN de Acceso a Configuración</h3>
+    <div class="panel-box" style="max-width:540px; margin-bottom:20px;">
+      <h3>☁️ Nube Gratuita de Videos (Cloudinary - Sin Tarjeta)</h3>
+      <p style="color:var(--text-muted); font-size:0.86rem; margin-bottom:14px;">
+        Creá una cuenta gratis en <strong>cloudinary.com</strong> (25 GB sin tarjeta), creá un Upload Preset en modo <em>Unsigned</em> y guardalo acá:
+      </p>
+      <div class="form-row">
+        <div>
+          <label>Cloud Name (ej: dxyz123ab):</label>
+          <input type="text" id="cfg-cld-name" placeholder="Tu Cloud Name">
+        </div>
+        <div>
+          <label>Upload Preset (Unsigned):</label>
+          <input type="text" id="cfg-cld-preset" placeholder="Ej: pantallas_ypf">
+        </div>
+      </div>
+      <button class="btn-primary" onclick="saveCloudinaryConfig()">💾 Guardar Conexión Cloudinary</button>
+    </div>
+
+    <div class="panel-box" style="max-width:540px;">
+      <h3>🔒 PIN de Acceso a Configuración</h3>
       <label>Nuevo PIN numérico (4 dígitos):</label>
       <input type="text" id="cfg-new-pin" maxlength="6" placeholder="Ej: 1234">
       <button class="btn-primary" style="margin-top:15px;" onclick="savePin()">Actualizar PIN</button>
@@ -454,7 +476,7 @@
 
 <div id="toast" class="toast">✓ Guardado correctamente</div>
 
-<!-- FIREBASE SDK -->
+<!-- FIREBASE REALTIME DB -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getDatabase, ref, set, get, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -493,6 +515,8 @@
     reloadToken: 1,
     showPrices: true,
     fullScheduleMode: "AUTO",
+    cldCloudName: "",
+    cldUploadPreset: "pantallas_ypf",
     screens: {
       full1: defaultFullScreenData("CAFE", "CAFE"),
       full2: defaultFullScreenData("CAFE", "FOOD"),
@@ -512,6 +536,7 @@
   let ytReady = false;
   let currentDeg = "0";
   let activeVidSlot = 0;
+  let videoWatchdog = null;
 
   let activeFullCategoryTab = "CAFE";
   let activeFullPriceTab = "withPrice";
@@ -544,13 +569,16 @@
   }
 
   function stopAllDriveVideos() {
+    clearTimeout(videoWatchdog);
     [0, 1].forEach(idx => {
       const v = document.getElementById('drive-video-' + idx);
       if (v) {
         v.onended = null;
         v.onerror = null;
+        v.onplaying = null;
         v.pause();
         v.removeAttribute('src');
+        v.dataset.loadedSrc = '';
         v.load();
       }
     });
@@ -572,11 +600,6 @@
     return m ? m[1] : null;
   }
 
-  function buildDriveVideoSrc(driveId) {
-    // Endpoint directo de streaming de Google Drive para archivos < 100MB compartidos publicamente
-    return `https://drive.google.com/uc?export=download&confirm=t&id=${driveId}`;
-  }
-
   function resolveMediaItem(item) {
     const rawUrl = (item.url || '').trim();
     const ytId = extractYtId(rawUrl);
@@ -589,12 +612,8 @@
       return { kind: 'image', src: rawUrl };
     }
 
-    if (item.type === 'youtube' || (ytId && !driveId)) {
+    if (item.type === 'youtube' || (ytId && !driveId && !rawUrl.includes('cloudinary'))) {
       return { kind: 'youtube', ytId: ytId || rawUrl };
-    }
-
-    if (driveId) {
-      return { kind: 'video', src: buildDriveVideoSrc(driveId), fallbackSrc: `https://drive.usercontent.google.com/download?id=${driveId}&export=download&confirm=t` };
     }
 
     return { kind: 'video', src: rawUrl };
@@ -650,6 +669,11 @@
 
     const schedSel = document.getElementById('cfg-full-schedule-mode');
     if (schedSel) schedSel.value = dbData.fullScheduleMode || "AUTO";
+
+    const cldNameEl = document.getElementById('cfg-cld-name');
+    const cldPresetEl = document.getElementById('cfg-cld-preset');
+    if (cldNameEl) cldNameEl.value = dbData.cldCloudName || "";
+    if (cldPresetEl) cldPresetEl.value = dbData.cldUploadPreset || "pantallas_ypf";
 
     const block = getActiveFullTimeBlock();
     const statusEl = document.getElementById('menu-schedule-status');
@@ -859,9 +883,10 @@
       }
     } else {
       sourceItems = scr.items || [];
-      detailLabel = 'Ingresá a Configuración para agregar videos o imágenes.';
+      detailLabel = 'Ingresá a Configuración para subir videos o imágenes.';
     }
 
+    document.getElementById('empty-msg-title').textContent = 'No hay contenido cargado o vigente para esta carpeta.';
     const detailEl = document.getElementById('empty-msg-detail');
     if (detailEl) detailEl.textContent = detailLabel;
 
@@ -954,6 +979,7 @@
 
   function playNext() {
     clearTimeout(slideTimer);
+    clearTimeout(videoWatchdog);
     const ytBox = document.getElementById('yt-container');
     const vidBox = document.getElementById('video-container');
     const imgBox = document.getElementById('img-container');
@@ -993,7 +1019,6 @@
       const v0 = document.getElementById('drive-video-0');
       const v1 = document.getElementById('drive-video-1');
 
-      // Si el video ya estaba precargado en el slot oculto, intercambiamos de capa en 0ms
       const candidateSlot = (v1.dataset.loadedSrc === resolved.src) ? 1 : 0;
       const currentVid = candidateSlot === 0 ? v0 : v1;
       const prevVid = candidateSlot === 0 ? v1 : v0;
@@ -1006,32 +1031,36 @@
         currentVid.src = resolved.src;
       }
 
-      let triedFallback = false;
-      currentVid.onerror = () => {
-        if (!triedFallback && resolved.fallbackSrc) {
-          triedFallback = true;
-          currentVid.dataset.loadedSrc = resolved.fallbackSrc;
-          currentVid.src = resolved.fallbackSrc;
-          currentVid.play().catch(() => {});
+      const handleBlockedOrError = () => {
+        clearTimeout(videoWatchdog);
+        if (isSingleItem) {
+          vidBox.style.display = 'none';
+          emptyBox.style.display = 'block';
+          document.getElementById('empty-msg-title').textContent = '⚠️ No se pudo cargar el video MP4.';
+          document.getElementById('empty-msg-detail').textContent = 'Subilo con el botón "⬆ Subir MP4 o Imagen" desde Configuración.';
         } else {
-          setTimeout(playNext, 1200);
+          playNext();
         }
       };
+
+      videoWatchdog = setTimeout(handleBlockedOrError, 8000);
+
+      currentVid.onplaying = () => {
+        clearTimeout(videoWatchdog);
+        currentVid.classList.add('active-vid');
+        prevVid.classList.remove('active-vid');
+        prevVid.pause();
+        preloadNextDriveVideo(nextIdx);
+      };
+
+      currentVid.onerror = handleBlockedOrError;
 
       currentVid.onended = () => {
         if (!isSingleItem) playNext();
       };
 
       currentVid.muted = true;
-      currentVid.play().then(() => {
-        currentVid.classList.add('active-vid');
-        prevVid.classList.remove('active-vid');
-        prevVid.pause();
-        preloadNextDriveVideo(nextIdx);
-      }).catch(() => {
-        currentVid.classList.add('active-vid');
-        prevVid.classList.remove('active-vid');
-      });
+      currentVid.play().catch(handleBlockedOrError);
     } else {
       destroyYouTubePlayer();
       stopAllDriveVideos();
@@ -1047,6 +1076,81 @@
   document.addEventListener('keydown', (e) => {
     if (e.key === '0' && activeScreenId) exitPlayer();
   });
+
+  // SUBIDA DIRECTA A CLOUDINARY (GRATIS SIN TARJETA)
+  window.uploadMediaFile = (fileInput, targetMode, idx) => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+
+    const cloudName = (dbData.cldCloudName || "").trim();
+    const uploadPreset = (dbData.cldUploadPreset || "pantallas_ypf").trim();
+
+    if (!cloudName) {
+      alert("Primero pegá tu 'Cloud Name' de Cloudinary (gratis sin tarjeta) en la pestaña '☁️ Nube y Clave'.");
+      fileInput.value = "";
+      return;
+    }
+
+    const isImg = file.type.startsWith('image/');
+    const resourceType = isImg ? 'image' : 'video';
+    const url = `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`;
+
+    const progWrap = document.getElementById(`prog-wrap-${targetMode}-${idx}`);
+    const progFill = document.getElementById(`prog-fill-${targetMode}-${idx}`);
+    const progText = document.getElementById(`prog-text-${targetMode}-${idx}`);
+    if (progWrap) progWrap.style.display = 'block';
+    if (progFill) progFill.style.width = '0%';
+    if (progText) progText.textContent = 'Subiendo... 0%';
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('upload_preset', uploadPreset);
+    formData.append('folder', 'sacoma_pantallas');
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url, true);
+
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) {
+        const pct = Math.round((e.loaded / e.total) * 100);
+        if (progFill) progFill.style.width = pct + '%';
+        if (progText) progText.textContent = `Subiendo... ${pct}%`;
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        const res = JSON.parse(xhr.responseText);
+        const downloadURL = res.secure_url;
+        if (progText) progText.textContent = '✓ Subido 100%';
+        setTimeout(() => { if (progWrap) progWrap.style.display = 'none'; }, 1500);
+
+        if (targetMode === 'full') {
+          const folderKey = getActiveTempFullKey();
+          tempFullLists[folderKey][idx].type = isImg ? 'image' : 'drive';
+          tempFullLists[folderKey][idx].url = downloadURL;
+          renderFull5SlotsForm();
+        } else {
+          tempBoxesItems[idx].type = isImg ? 'image' : 'drive';
+          tempBoxesItems[idx].url = downloadURL;
+          renderBoxesPlaylistForm();
+        }
+        showToast("✓ Archivo subido. Recordá tocar Guardar Cambios.");
+      } else {
+        if (progText) progText.textContent = '❌ Error al subir';
+        let errDetail = xhr.responseText;
+        try { errDetail = JSON.parse(xhr.responseText).error.message; } catch (_) {}
+        alert("No se pudo subir: " + errDetail + "\n\nVerificá que el Upload Preset esté en modo 'Unsigned' en Cloudinary.");
+      }
+    };
+
+    xhr.onerror = () => {
+      if (progText) progText.textContent = '❌ Error de red';
+      alert("Error de conexión al subir el archivo.");
+    };
+
+    xhr.send(formData);
+  };
 
   window.openPinModal = () => {
     document.getElementById('pin-input').value = '';
@@ -1137,15 +1241,9 @@
   };
 
   function getMediaTypeLabel(t) {
-    if (t === 'drive') return '📁 Video Google Drive (MP4)';
+    if (t === 'drive') return '📁 Video MP4 (Nube directa)';
     if (t === 'youtube') return '🎬 Video YouTube';
     return '🖼️ Imagen / Placa';
-  }
-
-  function getMediaPlaceholder(t) {
-    if (t === 'drive') return 'https://drive.google.com/file/d/.../view?usp=sharing';
-    if (t === 'youtube') return 'https://youtu.be/... o https://www.youtube.com/watch?v=...';
-    return 'https://drive.google.com/file/d/.../view?usp=sharing';
   }
 
   function renderFull5SlotsForm() {
@@ -1166,19 +1264,29 @@
           <span>Opción #${idx + 1} (${catText} • ${priceText}) • ${getMediaTypeLabel(it.type)}</span>
           ${it.url ? `<button type="button" class="btn-del" onclick="clearFullSlot(${idx})">Limpiar</button>` : ''}
         </div>
+        <div class="upload-bar" style="margin-bottom:12px;">
+          <label class="btn-upload" style="margin:0; color:#fff;">
+            ⬆ Subir MP4 o Imagen desde PC / Celu
+            <input type="file" accept="video/mp4,video/webm,image/*" style="display:none;" onchange="uploadMediaFile(this, 'full', ${idx})">
+          </label>
+          <div id="prog-wrap-full-${idx}" class="progress-wrap">
+            <div id="prog-fill-full-${idx}" class="progress-fill"></div>
+            <div id="prog-text-full-${idx}" class="progress-text">0%</div>
+          </div>
+        </div>
         <div class="form-row">
           <div>
             <label>Tipo de archivo:</label>
             <select onchange="updateFullSlot(${idx}, 'type', this.value); renderFull5SlotsForm();">
-              <option value="drive" ${it.type==='drive'?'selected':''}>Video Google Drive (MP4)</option>
+              <option value="drive" ${it.type==='drive'?'selected':''}>Video MP4 (Nube Directa)</option>
+              <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa</option>
               <option value="youtube" ${it.type==='youtube'?'selected':''}>Video de YouTube</option>
-              <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa (Drive o URL)</option>
             </select>
           </div>
           <div style="grid-column: span 2;">
-            <label>Enlace compartido:</label>
+            <label>Enlace generado (o pegá una URL manual):</label>
             <input type="text" value="${(it.url || '').replace(/"/g, '&quot;')}"
-              placeholder="${getMediaPlaceholder(it.type)}"
+              placeholder="Se completa solo al subir el archivo..."
               oninput="updateFullSlot(${idx}, 'url', this.value)">
           </div>
         </div>
@@ -1220,18 +1328,28 @@
           <span>#${idx + 1} • ${getMediaTypeLabel(it.type)}</span>
           <button class="btn-del" onclick="removeBoxesPlaylistItem(${idx})">Quitar</button>
         </div>
+        <div class="upload-bar" style="margin-bottom:12px;">
+          <label class="btn-upload" style="margin:0; color:#fff;">
+            ⬆ Subir MP4 o Imagen desde PC / Celu
+            <input type="file" accept="video/mp4,video/webm,image/*" style="display:none;" onchange="uploadMediaFile(this, 'boxes', ${idx})">
+          </label>
+          <div id="prog-wrap-boxes-${idx}" class="progress-wrap">
+            <div id="prog-fill-boxes-${idx}" class="progress-fill"></div>
+            <div id="prog-text-boxes-${idx}" class="progress-text">0%</div>
+          </div>
+        </div>
         <div class="form-row">
           <div>
             <label>Tipo de archivo:</label>
             <select onchange="updateBoxesItem(${idx}, 'type', this.value); renderBoxesPlaylistForm();">
-              <option value="drive" ${it.type==='drive'?'selected':''}>Video Google Drive (MP4)</option>
+              <option value="drive" ${it.type==='drive'?'selected':''}>Video MP4 (Nube Directa)</option>
+              <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa</option>
               <option value="youtube" ${it.type==='youtube'?'selected':''}>Video de YouTube</option>
-              <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa (Drive o URL)</option>
             </select>
           </div>
           <div style="grid-column: span 2;">
-            <label>Enlace compartido:</label>
-            <input type="text" value="${(it.url || '').replace(/"/g, '&quot;')}" placeholder="${getMediaPlaceholder(it.type)}" onchange="updateBoxesItem(${idx}, 'url', this.value)">
+            <label>Enlace generado (o pegá una URL manual):</label>
+            <input type="text" value="${(it.url || '').replace(/"/g, '&quot;')}" placeholder="Se completa solo al subir el archivo..." onchange="updateBoxesItem(${idx}, 'url', this.value)">
           </div>
         </div>
         <div class="form-row">
@@ -1283,6 +1401,15 @@
     }
     updateGlobalUI();
     showToast("✓ Pantalla actualizada en vivo");
+  };
+
+  window.saveCloudinaryConfig = async () => {
+    const cldCloudName = document.getElementById('cfg-cld-name').value.trim();
+    const cldUploadPreset = document.getElementById('cfg-cld-preset').value.trim() || "pantallas_ypf";
+    dbData.cldCloudName = cldCloudName;
+    dbData.cldUploadPreset = cldUploadPreset;
+    await update(ref(db, 'estacionConfig'), { cldCloudName, cldUploadPreset });
+    showToast("☁️ Conexión Cloudinary guardada");
   };
 
   window.forceReloadAll = async () => {
