@@ -67,11 +67,19 @@
   #player-stage.rot-180 { width: 100vw; height: 100vh; transform: rotate(180deg); transform-origin: center center; }
   #player-stage.rot-270 { width: 100vh; height: 100vw; transform: rotate(270deg); transform-origin: center center; position: absolute; top: 50%; left: 50%; margin-top: -50vw; margin-left: -50vh; }
   
-  #yt-container, #img-container, #video-container { width: 100%; height: 100%; display: none; align-items: center; justify-content: center; overflow: hidden; position: relative; }
-  /* Escala leve del iframe para recortar bordes con titulo/logo de YouTube */
-  #yt-container iframe { width: 100%; height: 100%; border: none; pointer-events: none; transform: scale(1.03); transform-origin: center center; }
-  /* Cortina negra breve solo al iniciar/cambiar video para ocultar UI inicial de YouTube */
-  #yt-curtain { position: absolute; inset: 0; background: #000; z-index: 10; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+  #yt-container, #img-container, #video-container { width: 100%; height: 100%; display: none; align-items: center; justify-content: center; overflow: hidden; position: relative; background: #000; }
+  /* Recorta fisicamente la franja superior de titulo/logo y la inferior de YouTube */
+  #yt-container iframe {
+    position: absolute;
+    left: -2%;
+    top: -68px;
+    width: 104%;
+    height: calc(100% + 136px);
+    border: none;
+    pointer-events: none;
+  }
+  /* Cortina negra inicial solo al abrir la pantalla */
+  #yt-curtain { position: absolute; inset: 0; background: #000; z-index: 10; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; }
   #yt-curtain.visible { opacity: 1; transition: none; }
 
   #img-container img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
@@ -224,7 +232,7 @@
   <div id="sleep-screen"></div>
   <div id="player-stage">
     <div id="yt-container">
-      <div id="yt-player"></div>
+      <div id="yt-frame-slot" style="width:100%; height:100%;"></div>
       <div id="yt-curtain"></div>
     </div>
     <div id="video-container"><video id="drive-video" autoplay muted playsinline></video></div>
@@ -343,7 +351,7 @@
       </div>
     </div>
 
-    <!-- PANEL LISTA DE REPRODUCCION FULL: CATEGORIA (CAFETERIA / COMIDAS) + PRECIO (CON / SIN) -->
+    <!-- PANEL LISTA DE REPRODUCCION FULL -->
     <div id="full-playlist-panel" class="panel-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
         <h3 style="margin:0;">Carpetas de Video de esta TV (5 slots cada una)</h3>
@@ -507,8 +515,6 @@
   let slideTimer = null;
   let ytPlayer = null;
   let ytReady = false;
-  let ytCurrentVideoId = null;
-  let ytSeamlessLoopTimer = null;
   let currentDeg = "0";
 
   let activeFullCategoryTab = "CAFE";
@@ -532,19 +538,7 @@
     }
   };
 
-  function forceMaxQualityYouTube(player) {
-    if (!player) return;
-    try {
-      if (typeof player.setPlaybackQualityRange === 'function') {
-        player.setPlaybackQualityRange('hd1080', 'hd2160');
-      }
-      if (typeof player.setPlaybackQuality === 'function') {
-        player.setPlaybackQuality('hd2160');
-      }
-    } catch (_) {}
-  }
-
-  function showYtCurtainBriefly(ms = 450) {
+  function showYtCurtainBriefly(ms = 750) {
     const curtain = document.getElementById('yt-curtain');
     if (!curtain) return;
     curtain.classList.add('visible');
@@ -554,32 +548,13 @@
     }, ms);
   }
 
-  function stopSeamlessLoopWatcher() {
-    if (ytSeamlessLoopTimer) {
-      clearInterval(ytSeamlessLoopTimer);
-      ytSeamlessLoopTimer = null;
+  function destroyYouTubePlayer() {
+    if (ytPlayer && typeof ytPlayer.destroy === 'function') {
+      try { ytPlayer.destroy(); } catch (_) {}
     }
-  }
-
-  // Vigila cada 200ms para reiniciar antes de que YouTube muestre el boton de Play / pantalla final
-  function startSeamlessLoopWatcher() {
-    stopSeamlessLoopWatcher();
-    ytSeamlessLoopTimer = setInterval(() => {
-      if (!activeScreenId || !ytPlayer || typeof ytPlayer.getPlayerState !== 'function') return;
-      if (ytPlayer.getPlayerState() !== 1) return; // solo mientras reproduce
-
-      const dur = typeof ytPlayer.getDuration === 'function' ? ytPlayer.getDuration() : 0;
-      const cur = typeof ytPlayer.getCurrentTime === 'function' ? ytPlayer.getCurrentTime() : 0;
-      if (dur > 1 && (dur - cur) <= 0.35) {
-        if (playQueue.length <= 1) {
-          ytPlayer.seekTo(0.05, true);
-          ytPlayer.playVideo();
-          forceMaxQualityYouTube(ytPlayer);
-        } else {
-          playNext();
-        }
-      }
-    }, 200);
+    ytPlayer = null;
+    const slot = document.getElementById('yt-frame-slot');
+    if (slot) slot.innerHTML = '';
   }
 
   function extractYtId(url) {
@@ -745,7 +720,6 @@
     activeScreenId = screenId;
     playQueue = [];
     currentIndex = 0;
-    ytCurrentVideoId = null;
     history.replaceState(null, '', '?tv=' + screenId);
     document.getElementById('menu-view').style.display = 'none';
     document.getElementById('config-view').style.display = 'none';
@@ -766,7 +740,6 @@
     if (ytPlayer && ytPlayer.playVideo && ytPlayer.getPlayerState && ytPlayer.getPlayerState() !== 1) {
       ytPlayer.mute();
       ytPlayer.playVideo();
-      forceMaxQualityYouTube(ytPlayer);
     }
     const dVid = document.getElementById('drive-video');
     if (dVid && dVid.src && dVid.paused) {
@@ -779,10 +752,8 @@
     if (e) e.stopPropagation();
     activeScreenId = null;
     playQueue = [];
-    ytCurrentVideoId = null;
-    stopSeamlessLoopWatcher();
     clearTimeout(slideTimer);
-    if (ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo();
+    destroyYouTubePlayer();
     const dVid = document.getElementById('drive-video');
     if (dVid) { dVid.pause(); dVid.removeAttribute('src'); dVid.load(); }
     history.replaceState(null, '', window.location.pathname);
@@ -837,14 +808,12 @@
 
     if (!isAwake) {
       clearTimeout(slideTimer);
-      stopSeamlessLoopWatcher();
       if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo();
       if (dVid && !dVid.paused) dVid.pause();
     } else {
       if (ytPlayer && ytPlayer.playVideo && ytPlayer.getPlayerState && ytPlayer.getPlayerState() === 2) {
         ytPlayer.mute();
         ytPlayer.playVideo();
-        startSeamlessLoopWatcher();
       }
       if (dVid && dVid.src && dVid.paused && document.getElementById('video-container').style.display === 'flex') {
         dVid.play().catch(() => {});
@@ -902,13 +871,18 @@
     if (newSig === JSON.stringify(playQueue)) return;
     playQueue = validItems;
     currentIndex = 0;
-    ytCurrentVideoId = null;
     playNext();
   }
 
   function playYouTubeVideo(vid, isSingleItem) {
-    ytCurrentVideoId = vid;
-    showYtCurtainBriefly(550);
+    showYtCurtainBriefly(800);
+    destroyYouTubePlayer();
+
+    const slot = document.getElementById('yt-frame-slot');
+    if (!slot) return;
+    const targetDiv = document.createElement('div');
+    targetDiv.id = 'yt-player-instance';
+    slot.appendChild(targetDiv);
 
     const playerVars = {
       autoplay: 1,
@@ -921,50 +895,33 @@
       playsinline: 1,
       iv_load_policy: 3,
       cc_load_policy: 0,
+      loop: isSingleItem ? 1 : 0,
+      playlist: isSingleItem ? vid : undefined,
       vq: 'hd2160',
       origin: window.location.origin
     };
 
-    if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
-      ytPlayer.mute();
-      ytPlayer.loadVideoById({ videoId: vid, suggestedQuality: 'hd2160' });
-      forceMaxQualityYouTube(ytPlayer);
-      setTimeout(() => {
-        if (ytPlayer && typeof ytPlayer.playVideo === 'function') {
-          ytPlayer.mute();
-          ytPlayer.playVideo();
-          forceMaxQualityYouTube(ytPlayer);
-        }
-      }, 250);
-      startSeamlessLoopWatcher();
-      return;
-    }
-
     if (ytReady && window.YT && window.YT.Player) {
-      ytPlayer = new YT.Player('yt-player', {
+      ytPlayer = new YT.Player('yt-player-instance', {
         videoId: vid,
         playerVars,
         events: {
           onReady: (e) => {
             e.target.mute();
-            forceMaxQualityYouTube(e.target);
+            try {
+              if (e.target.setPlaybackQualityRange) e.target.setPlaybackQualityRange('hd1080', 'hd2160');
+              if (e.target.setPlaybackQuality) e.target.setPlaybackQuality('hd2160');
+            } catch (_) {}
             e.target.playVideo();
-            startSeamlessLoopWatcher();
           },
           onStateChange: (e) => {
             if (e.data === YT.PlayerState.PLAYING) {
-              forceMaxQualityYouTube(e.target);
               const curtain = document.getElementById('yt-curtain');
               if (curtain) curtain.classList.remove('visible');
             }
-            if (e.data === YT.PlayerState.ENDED) {
-              if (playQueue.length <= 1) {
-                e.target.seekTo(0.05, true);
-                e.target.playVideo();
-                forceMaxQualityYouTube(e.target);
-              } else {
-                playNext();
-              }
+            // Solo avanza cuando hay 2 o mas videos; si hay 1 solo, loop=1&playlist=vid lo repite sin seekTo()
+            if (e.data === YT.PlayerState.ENDED && !isSingleItem) {
+              playNext();
             }
           },
           onError: () => {
@@ -975,13 +932,12 @@
     } else {
       setTimeout(() => {
         if (activeScreenId) playYouTubeVideo(vid, isSingleItem);
-      }, 500);
+      }, 400);
     }
   }
 
   function playNext() {
     clearTimeout(slideTimer);
-    stopSeamlessLoopWatcher();
     const ytBox = document.getElementById('yt-container');
     const vidBox = document.getElementById('video-container');
     const dVid = document.getElementById('drive-video');
@@ -989,7 +945,7 @@
     const emptyBox = document.getElementById('empty-msg');
 
     if (!playQueue.length) {
-      if (ytPlayer && typeof ytPlayer.stopVideo === 'function') ytPlayer.stopVideo();
+      destroyYouTubePlayer();
       dVid.pause();
       dVid.removeAttribute('src');
       dVid.load();
@@ -1016,7 +972,7 @@
       ytBox.style.display = 'flex';
       playYouTubeVideo(resolved.ytId, isSingleItem);
     } else if (resolved.kind === 'video') {
-      if (ytPlayer && typeof ytPlayer.stopVideo === 'function') ytPlayer.stopVideo();
+      destroyYouTubePlayer();
       ytBox.style.display = 'none';
       imgBox.style.display = 'none';
       vidBox.style.display = 'flex';
@@ -1028,7 +984,7 @@
       dVid.muted = true;
       dVid.play().catch(() => {});
     } else {
-      if (ytPlayer && typeof ytPlayer.stopVideo === 'function') ytPlayer.stopVideo();
+      destroyYouTubePlayer();
       dVid.pause();
       dVid.removeAttribute('src');
       ytBox.style.display = 'none';
