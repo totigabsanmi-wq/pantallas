@@ -67,9 +67,10 @@
   #player-stage.rot-180 { width: 100vw; height: 100vh; transform: rotate(180deg); transform-origin: center center; }
   #player-stage.rot-270 { width: 100vh; height: 100vw; transform: rotate(270deg); transform-origin: center center; position: absolute; top: 50%; left: 50%; margin-top: -50vw; margin-left: -50vh; }
   
-  #yt-container, #img-container { width: 100%; height: 100%; display: none; align-items: center; justify-content: center; }
+  #yt-container, #img-container, #video-container { width: 100%; height: 100%; display: none; align-items: center; justify-content: center; }
   #yt-container iframe { width: 100%; height: 100%; border: none; pointer-events: none; }
   #img-container img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+  #video-container video { width: 100%; height: 100%; object-fit: contain; pointer-events: none; background: #000; }
   #sleep-screen { display: none; position: fixed; inset: 0; background: #000; z-index: 150; }
   #empty-msg { color: #64748b; font-size: 1.3rem; text-align: center; padding: 20px; }
 
@@ -217,6 +218,7 @@
   <div id="sleep-screen"></div>
   <div id="player-stage">
     <div id="yt-container"><div id="yt-player"></div></div>
+    <div id="video-container"><video id="drive-video" autoplay muted playsinline></video></div>
     <div id="img-container"><img id="slide-img" src="" alt="Promo"></div>
     <div id="empty-msg">No hay contenido cargado o vigente para esta pantalla.<br><small>Ingresá a Configuración para agregar videos o imágenes.</small></div>
   </div>
@@ -245,7 +247,7 @@
       </svg>
       <div>
         <h2>Configuración de Pantallas</h2>
-        <p style="color:var(--text-muted); font-size:0.9rem;">Los cambios se sincronizan en vivo con todos los televisores</p>
+        <p style="color:var(--text-muted); font-size:0.9rem;">Soporta videos de Google Drive (.mp4), YouTube e Imágenes</p>
       </div>
     </div>
     <div style="display:flex; gap:10px; flex-wrap:wrap;">
@@ -315,7 +317,7 @@
           </select>
         </div>
 
-        <!-- Horarios de Boxes (Full usa apagado automático 22:00 a 06:00) -->
+        <!-- Horarios de Boxes -->
         <div id="boxes-on-box" style="display:none;">
           <label>Hora Encendido Automático:</label>
           <input type="time" id="cfg-on-time" value="08:00">
@@ -346,15 +348,15 @@
         </div>
       </div>
       <p style="color:var(--text-muted); font-size:0.83rem; margin-bottom:14px;">
-        Cargá hasta 5 videos de YouTube o imágenes para cada modo. Los espacios vacíos se omiten automáticamente.
+        Podés pegar enlaces compartidos de <b>Google Drive</b> (con acceso "Cualquier persona con el enlace"), links de <b>YouTube</b> o links directos de <b>Imagen</b>.
       </p>
       <div id="full-slots-container"></div>
     </div>
 
-    <!-- PANEL LISTA DE REPRODUCCION BOXES (INTACTO) -->
+    <!-- PANEL LISTA DE REPRODUCCION BOXES -->
     <div id="boxes-playlist-panel" class="panel-box" style="display:none;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
-        <h3 style="margin:0;">Lista de Reproducción Boxes (YouTube + Imágenes)</h3>
+        <h3 style="margin:0;">Lista de Reproducción Boxes (Drive + YouTube + Imágenes)</h3>
         <button class="btn-primary" onclick="addBoxesPlaylistItem()">+ Agregar Video o Imagen</button>
       </div>
       <div id="boxes-items-container"></div>
@@ -402,7 +404,7 @@
           </div>
           <button class="btn-success" onclick="downloadPlaca()">⬇ Descargar Placa PNG</button>
           <p style="color:var(--text-muted); font-size:0.8rem; margin-top:10px;">
-            Tip: Subí la imagen descargada a Google Drive, Postimages o Imgur, copiá el enlace directo de la imagen y pegalo en la lista de la TV.
+            Tip: Subí la imagen descargada a Google Drive ("Cualquier persona con el enlace"), copiá el enlace y pegalo en la lista de la TV.
           </p>
         </div>
         <div style="display:flex; flex-direction:column; align-items:center; justify-content:center;">
@@ -458,7 +460,7 @@
   const db = getDatabase(app);
 
   function empty5Slots() {
-    return Array.from({ length: 5 }, () => ({ type: 'youtube', url: '', duration: 10, expiry: '' }));
+    return Array.from({ length: 5 }, () => ({ type: 'drive', url: '', duration: 10, expiry: '' }));
   }
 
   let dbData = {
@@ -494,13 +496,45 @@
   document.head.appendChild(tag);
   window.onYouTubeIframeAPIReady = () => { ytReady = true; };
 
+  function extractDriveId(url) {
+    if (!url) return null;
+    const m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([a-zA-Z0-9_-]{15,})/);
+    return m ? m[1] : null;
+  }
+
+  function resolveMediaItem(item) {
+    const rawUrl = (item.url || '').trim();
+    const driveId = extractDriveId(rawUrl);
+    const ytId = extractYtId(rawUrl);
+
+    if (item.type === 'image') {
+      if (driveId) {
+        return { kind: 'image', src: `https://drive.google.com/thumbnail?id=${driveId}&sz=w1920` };
+      }
+      return { kind: 'image', src: rawUrl };
+    }
+
+    if (item.type === 'drive' || driveId) {
+      if (driveId) {
+        return { kind: 'video', src: `https://drive.google.com/uc?export=download&id=${driveId}` };
+      }
+      return { kind: 'video', src: rawUrl };
+    }
+
+    if (ytId) {
+      return { kind: 'youtube', ytId };
+    }
+
+    return { kind: 'video', src: rawUrl };
+  }
+
   function normalizeFullSlots(arr, fallbackLegacyItems) {
     const out = empty5Slots();
     if (Array.isArray(arr) && arr.length > 0) {
       for (let i = 0; i < 5; i++) {
         if (arr[i]) {
           out[i] = {
-            type: arr[i].type || 'youtube',
+            type: arr[i].type || 'drive',
             url: arr[i].url || '',
             duration: arr[i].duration || 10,
             expiry: arr[i].expiry || ''
@@ -524,11 +558,8 @@
     const mode = dbData.fullScheduleMode || "AUTO";
     if (mode !== "AUTO") return mode;
     const h = new Date().getHours();
-    // 22:00 a 05:59 -> Apagadas automáticamente
     if (h >= 22 || h < 6) return "SLEEP";
-    // 06:00 a 11:59 y 16:00 a 19:59 -> 3 Cafetería / 1 Comidas
     if ((h >= 6 && h < 12) || (h >= 16 && h < 20)) return "CAFE_3_1";
-    // 12:00 a 15:59 y 20:00 a 21:59 -> 3 Comidas / 1 Cafetería
     return "FOOD_3_1";
   }
 
@@ -649,6 +680,11 @@
       ytPlayer.mute();
       ytPlayer.playVideo();
     }
+    const dVid = document.getElementById('drive-video');
+    if (dVid && dVid.src && dVid.paused) {
+      dVid.muted = true;
+      dVid.play().catch(() => {});
+    }
   };
 
   window.exitPlayer = (e) => {
@@ -656,6 +692,8 @@
     activeScreenId = null;
     clearTimeout(slideTimer);
     if (ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo();
+    const dVid = document.getElementById('drive-video');
+    if (dVid) { dVid.pause(); dVid.removeAttribute('src'); dVid.load(); }
     history.replaceState(null, '', window.location.pathname);
     document.getElementById('player-view').style.display = 'none';
     document.getElementById('menu-view').style.display = 'block';
@@ -691,11 +729,9 @@
     let isAwake = true;
 
     if (isFull) {
-      // Full: apagado automático de 22:00 a 06:00 hs
       const block = getActiveFullTimeBlock();
       isAwake = block !== "SLEEP";
     } else {
-      // Boxes: usa su propio horario configurado
       const scr = dbData.screens[activeScreenId] || {};
       const now = new Date();
       const hhmm = String(now.getHours()).padStart(2,'0') + ":" + String(now.getMinutes()).padStart(2,'0');
@@ -706,16 +742,22 @@
 
     const sleepEl = document.getElementById('sleep-screen');
     sleepEl.style.display = isAwake ? 'none' : 'block';
+    const dVid = document.getElementById('drive-video');
 
     if (!isAwake) {
       clearTimeout(slideTimer);
       if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo();
-    } else if (ytPlayer && ytPlayer.playVideo && ytPlayer.getPlayerState && ytPlayer.getPlayerState() === 2) {
-      ytPlayer.playVideo();
+      if (dVid && !dVid.paused) dVid.pause();
+    } else {
+      if (ytPlayer && ytPlayer.playVideo && ytPlayer.getPlayerState && ytPlayer.getPlayerState() === 2) {
+        ytPlayer.playVideo();
+      }
+      if (dVid && dVid.src && dVid.paused && document.getElementById('video-container').style.display === 'flex') {
+        dVid.play().catch(() => {});
+      }
     }
   }
 
-  // Revisa cada 10 segundos cambios de hora y actualiza badges
   setInterval(() => {
     updateGlobalUI();
     if (activeScreenId) {
@@ -731,10 +773,9 @@
 
     let sourceItems = [];
     if (activeScreenId.startsWith('full')) {
-      const slots = dbData.showPrices !== false
+      sourceItems = dbData.showPrices !== false
         ? normalizeFullSlots(scr.withPrice, scr.items)
         : normalizeFullSlots(scr.withoutPrice, scr.items);
-      sourceItems = slots;
     } else {
       sourceItems = scr.items || [];
     }
@@ -760,32 +801,44 @@
   function playNext() {
     clearTimeout(slideTimer);
     const ytBox = document.getElementById('yt-container');
+    const vidBox = document.getElementById('video-container');
+    const dVid = document.getElementById('drive-video');
     const imgBox = document.getElementById('img-container');
     const emptyBox = document.getElementById('empty-msg');
 
     if (!playQueue.length) {
       if (ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo();
+      dVid.pause();
+      dVid.removeAttribute('src');
+      dVid.load();
       ytBox.style.display = 'none';
+      vidBox.style.display = 'none';
       imgBox.style.display = 'none';
       emptyBox.style.display = 'block';
       return;
     }
+
     emptyBox.style.display = 'none';
     if (currentIndex >= playQueue.length) currentIndex = 0;
+    const isSingleItem = playQueue.length === 1;
     const item = playQueue[currentIndex];
     currentIndex++;
 
-    if (item.type === 'youtube') {
-      const vid = extractYtId(item.url);
-      if (!vid) return playNext();
+    const resolved = resolveMediaItem(item);
+
+    if (resolved.kind === 'youtube') {
+      dVid.pause();
+      dVid.removeAttribute('src');
+      vidBox.style.display = 'none';
       imgBox.style.display = 'none';
       ytBox.style.display = 'flex';
+
       if (ytPlayer && ytPlayer.loadVideoById) {
-        ytPlayer.loadVideoById(vid);
+        ytPlayer.loadVideoById(resolved.ytId);
         ytPlayer.mute();
       } else if (ytReady) {
         ytPlayer = new YT.Player('yt-player', {
-          videoId: vid,
+          videoId: resolved.ytId,
           playerVars: { autoplay: 1, mute: 1, controls: 0, rel: 0, modestbranding: 1, playsinline: 1 },
           events: {
             onReady: (e) => { e.target.mute(); e.target.playVideo(); },
@@ -796,11 +849,26 @@
       } else {
         setTimeout(() => { currentIndex--; playNext(); }, 1000);
       }
-    } else {
+    } else if (resolved.kind === 'video') {
       if (ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo();
       ytBox.style.display = 'none';
+      imgBox.style.display = 'none';
+      vidBox.style.display = 'flex';
+
+      dVid.loop = isSingleItem;
+      dVid.onended = () => { if (!isSingleItem) playNext(); };
+      dVid.onerror = () => { setTimeout(playNext, 1500); };
+      dVid.src = resolved.src;
+      dVid.muted = true;
+      dVid.play().catch(() => {});
+    } else {
+      if (ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo();
+      dVid.pause();
+      dVid.removeAttribute('src');
+      ytBox.style.display = 'none';
+      vidBox.style.display = 'none';
       imgBox.style.display = 'flex';
-      document.getElementById('slide-img').src = item.url;
+      document.getElementById('slide-img').src = resolved.src;
       const secs = Math.max(3, parseInt(item.duration) || 10);
       slideTimer = setTimeout(playNext, secs * 1000);
     }
@@ -879,6 +947,18 @@
     }
   };
 
+  function getMediaTypeLabel(t) {
+    if (t === 'drive') return '📁 Video Google Drive (.mp4)';
+    if (t === 'youtube') return '🎬 Video YouTube';
+    return '🖼️ Imagen / Placa';
+  }
+
+  function getMediaPlaceholder(t) {
+    if (t === 'drive') return 'https://drive.google.com/file/d/.../view?usp=sharing';
+    if (t === 'youtube') return 'https://youtu.be/...';
+    return 'https://.../promo.png';
+  }
+
   function renderFull5SlotsForm() {
     const box = document.getElementById('full-slots-container');
     const list = activeFullPriceTab === 'withPrice' ? tempWithPrice : tempWithoutPrice;
@@ -887,21 +967,22 @@
     box.innerHTML = list.map((it, idx) => `
       <div class="item-slot">
         <div class="slot-header">
-          <span>Opción #${idx + 1} (${modeLabel}) • ${it.type === 'youtube' ? '🎬 Video YouTube' : '🖼️ Imagen / Placa'}</span>
+          <span>Opción #${idx + 1} (${modeLabel}) • ${getMediaTypeLabel(it.type)}</span>
           ${it.url ? `<button type="button" class="btn-del" onclick="clearFullSlot(${idx})">Limpiar</button>` : ''}
         </div>
         <div class="form-row">
           <div>
-            <label>Tipo:</label>
+            <label>Tipo de archivo:</label>
             <select onchange="updateFullSlot(${idx}, 'type', this.value); renderFull5SlotsForm();">
+              <option value="drive" ${it.type==='drive'?'selected':''}>Video Google Drive (.mp4)</option>
               <option value="youtube" ${it.type==='youtube'?'selected':''}>Video de YouTube</option>
-              <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa (URL)</option>
+              <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa (Drive o URL)</option>
             </select>
           </div>
           <div style="grid-column: span 2;">
-            <label>${it.type==='youtube' ? 'Link de YouTube:' : 'Link directo de Imagen (.jpg/.png):'}</label>
+            <label>Enlace compartido:</label>
             <input type="text" value="${(it.url || '').replace(/"/g, '&quot;')}"
-              placeholder="${it.type==='youtube' ? 'https://youtu.be/...' : 'https://.../promo.png'}"
+              placeholder="${getMediaPlaceholder(it.type)}"
               oninput="updateFullSlot(${idx}, 'url', this.value)">
           </div>
         </div>
@@ -927,7 +1008,7 @@
 
   window.clearFullSlot = (idx) => {
     const list = activeFullPriceTab === 'withPrice' ? tempWithPrice : tempWithoutPrice;
-    list[idx] = { type: 'youtube', url: '', duration: 10, expiry: '' };
+    list[idx] = { type: 'drive', url: '', duration: 10, expiry: '' };
     renderFull5SlotsForm();
   };
 
@@ -940,20 +1021,21 @@
     box.innerHTML = tempBoxesItems.map((it, idx) => `
       <div class="item-slot">
         <div class="slot-header">
-          <span>#${idx + 1} • ${it.type === 'youtube' ? '🎬 Video YouTube' : '🖼️ Imagen / Placa'}</span>
+          <span>#${idx + 1} • ${getMediaTypeLabel(it.type)}</span>
           <button class="btn-del" onclick="removeBoxesPlaylistItem(${idx})">Quitar</button>
         </div>
         <div class="form-row">
           <div>
-            <label>Tipo:</label>
+            <label>Tipo de archivo:</label>
             <select onchange="updateBoxesItem(${idx}, 'type', this.value); renderBoxesPlaylistForm();">
-              <option value="youtube" ${it.type==='youtube'?'selected':''}>Video de YouTube (No listado)</option>
-              <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa (URL directa)</option>
+              <option value="drive" ${it.type==='drive'?'selected':''}>Video Google Drive (.mp4)</option>
+              <option value="youtube" ${it.type==='youtube'?'selected':''}>Video de YouTube</option>
+              <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa (Drive o URL)</option>
             </select>
           </div>
           <div style="grid-column: span 2;">
-            <label>${it.type==='youtube' ? 'Link de YouTube:' : 'Link directo de Imagen (.jpg/.png):'}</label>
-            <input type="text" value="${it.url || ''}" placeholder="${it.type==='youtube' ? 'https://youtu.be/...' : 'https://.../promo.png'}" onchange="updateBoxesItem(${idx}, 'url', this.value)">
+            <label>Enlace compartido:</label>
+            <input type="text" value="${(it.url || '').replace(/"/g, '&quot;')}" placeholder="${getMediaPlaceholder(it.type)}" onchange="updateBoxesItem(${idx}, 'url', this.value)">
           </div>
         </div>
         <div class="form-row">
@@ -972,7 +1054,7 @@
   }
 
   window.addBoxesPlaylistItem = () => {
-    tempBoxesItems.push({ type: 'youtube', url: '', duration: 10, expiry: '' });
+    tempBoxesItems.push({ type: 'drive', url: '', duration: 10, expiry: '' });
     renderBoxesPlaylistForm();
   };
   window.removeBoxesPlaylistItem = (idx) => { tempBoxesItems.splice(idx, 1); renderBoxesPlaylistForm(); };
