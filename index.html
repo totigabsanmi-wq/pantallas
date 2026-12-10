@@ -60,7 +60,7 @@
   .chip-food { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
   .chip-sleep { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
 
-  /* REPRODUCTOR PANTALLA COMPLETA SIN ZOOM Y CON DOBLE CAPA YOUTUBE */
+  /* REPRODUCTOR PANTALLA COMPLETA SIN ZOOM */
   #player-view { display: none; position: fixed; inset: 0; background: #000; z-index: 100; overflow: hidden; }
   #player-stage { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; position: relative; transition: transform 0.25s ease; }
   #player-stage.rot-90 { width: 100vh; height: 100vw; transform: rotate(90deg); transform-origin: center center; position: absolute; top: 50%; left: 50%; margin-top: -50vw; margin-left: -50vh; }
@@ -68,10 +68,7 @@
   #player-stage.rot-270 { width: 100vh; height: 100vw; transform: rotate(270deg); transform-origin: center center; position: absolute; top: 50%; left: 50%; margin-top: -50vw; margin-left: -50vh; }
   
   #yt-container, #img-container, #video-container { width: 100%; height: 100%; display: none; align-items: center; justify-content: center; position: relative; background: #000; }
-  .yt-layer { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; z-index: 1; transition: opacity 0.12s linear; pointer-events: none; }
-  .yt-layer.active-layer { opacity: 1; z-index: 2; }
-  .yt-layer iframe { width: 100%; height: 100%; border: none; pointer-events: none; }
-
+  #yt-container iframe { width: 100%; height: 100%; border: none; pointer-events: none; }
   #img-container img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
   #video-container video { width: 100%; height: 100%; object-fit: contain; pointer-events: none; background: #000; }
   #sleep-screen { display: none; position: fixed; inset: 0; background: #000; z-index: 150; }
@@ -222,8 +219,7 @@
   <div id="sleep-screen"></div>
   <div id="player-stage">
     <div id="yt-container">
-      <div id="yt-layer-0" class="yt-layer active-layer"></div>
-      <div id="yt-layer-1" class="yt-layer"></div>
+      <div id="yt-frame-slot" style="width:100%; height:100%;"></div>
     </div>
     <div id="video-container"><video id="drive-video" autoplay muted playsinline></video></div>
     <div id="img-container"><img id="slide-img" src="" alt="Promo"></div>
@@ -503,14 +499,9 @@
   let playQueue = [];
   let currentIndex = 0;
   let slideTimer = null;
+  let ytPlayer = null;
   let ytReady = false;
   let currentDeg = "0";
-
-  // DOBLE REPRODUCTOR YOUTUBE PARA LOOP SIN BOTONES NI PAUSAS
-  let ytPlayers = [null, null];
-  let activeYtSlot = 0;
-  let ytSeamlessWatcher = null;
-  let ytSwitching = false;
 
   let activeFullCategoryTab = "CAFE";
   let activeFullPriceTab = "withPrice";
@@ -533,36 +524,13 @@
     }
   };
 
-  function stopYtSeamlessWatcher() {
-    if (ytSeamlessWatcher) {
-      clearInterval(ytSeamlessWatcher);
-      ytSeamlessWatcher = null;
+  function destroyYouTubePlayer() {
+    if (ytPlayer && typeof ytPlayer.destroy === 'function') {
+      try { ytPlayer.destroy(); } catch (_) {}
     }
-  }
-
-  function destroyYouTubePlayers() {
-    stopYtSeamlessWatcher();
-    ytSwitching = false;
-    [0, 1].forEach(idx => {
-      if (ytPlayers[idx] && typeof ytPlayers[idx].destroy === 'function') {
-        try { ytPlayers[idx].destroy(); } catch (_) {}
-      }
-      ytPlayers[idx] = null;
-      const layer = document.getElementById('yt-layer-' + idx);
-      if (layer) {
-        layer.innerHTML = '';
-        layer.classList.toggle('active-layer', idx === 0);
-      }
-    });
-    activeYtSlot = 0;
-  }
-
-  function setVisibleYtLayer(slotIdx) {
-    activeYtSlot = slotIdx;
-    const l0 = document.getElementById('yt-layer-0');
-    const l1 = document.getElementById('yt-layer-1');
-    if (l0) l0.classList.toggle('active-layer', slotIdx === 0);
-    if (l1) l1.classList.toggle('active-layer', slotIdx === 1);
+    ytPlayer = null;
+    const slot = document.getElementById('yt-frame-slot');
+    if (slot) slot.innerHTML = '';
   }
 
   function extractYtId(url) {
@@ -741,10 +709,9 @@
   window.toggleHud = () => {
     const hud = document.getElementById('player-hud');
     hud.classList.toggle('hud-hidden');
-    const activeP = ytPlayers[activeYtSlot];
-    if (activeP && activeP.playVideo && activeP.getPlayerState && activeP.getPlayerState() !== 1) {
-      activeP.mute();
-      activeP.playVideo();
+    if (ytPlayer && ytPlayer.playVideo && ytPlayer.getPlayerState && ytPlayer.getPlayerState() !== 1) {
+      ytPlayer.mute();
+      ytPlayer.playVideo();
     }
     const dVid = document.getElementById('drive-video');
     if (dVid && dVid.src && dVid.paused) {
@@ -758,7 +725,7 @@
     activeScreenId = null;
     playQueue = [];
     clearTimeout(slideTimer);
-    destroyYouTubePlayers();
+    destroyYouTubePlayer();
     const dVid = document.getElementById('drive-video');
     if (dVid) { dVid.pause(); dVid.removeAttribute('src'); dVid.load(); }
     history.replaceState(null, '', window.location.pathname);
@@ -810,16 +777,15 @@
     const sleepEl = document.getElementById('sleep-screen');
     sleepEl.style.display = isAwake ? 'none' : 'block';
     const dVid = document.getElementById('drive-video');
-    const activeP = ytPlayers[activeYtSlot];
 
     if (!isAwake) {
       clearTimeout(slideTimer);
-      if (activeP && activeP.pauseVideo) activeP.pauseVideo();
+      if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo();
       if (dVid && !dVid.paused) dVid.pause();
     } else {
-      if (activeP && activeP.playVideo && activeP.getPlayerState && activeP.getPlayerState() === 2) {
-        activeP.mute();
-        activeP.playVideo();
+      if (ytPlayer && ytPlayer.playVideo && ytPlayer.getPlayerState && ytPlayer.getPlayerState() === 2) {
+        ytPlayer.mute();
+        ytPlayer.playVideo();
       }
       if (dVid && dVid.src && dVid.paused && document.getElementById('video-container').style.display === 'flex') {
         dVid.play().catch(() => {});
@@ -880,140 +846,62 @@
     playNext();
   }
 
-  function createYtSlotInstance(slotIdx, vid, autoStart) {
-    if (ytPlayers[slotIdx] && typeof ytPlayers[slotIdx].destroy === 'function') {
-      try { ytPlayers[slotIdx].destroy(); } catch (_) {}
-    }
-    ytPlayers[slotIdx] = null;
+  function playYouTubeVideo(vid, isSingleItem) {
+    destroyYouTubePlayer();
 
-    const layer = document.getElementById('yt-layer-' + slotIdx);
-    if (!layer) return;
-    layer.innerHTML = '';
+    const slot = document.getElementById('yt-frame-slot');
+    if (!slot) return;
     const targetDiv = document.createElement('div');
-    targetDiv.id = 'yt-instance-' + slotIdx;
-    layer.appendChild(targetDiv);
+    targetDiv.id = 'yt-player-instance';
+    slot.appendChild(targetDiv);
 
-    ytPlayers[slotIdx] = new YT.Player('yt-instance-' + slotIdx, {
-      videoId: vid,
-      playerVars: {
-        autoplay: 1,
-        mute: 1,
-        controls: 0,
-        disablekb: 1,
-        fs: 0,
-        rel: 0,
-        modestbranding: 1,
-        playsinline: 1,
-        iv_load_policy: 3,
-        cc_load_policy: 0,
-        vq: 'hd2160',
-        origin: window.location.origin
-      },
-      events: {
-        onReady: (e) => {
-          e.target.mute();
-          try {
-            if (e.target.setPlaybackQualityRange) e.target.setPlaybackQualityRange('hd1080', 'hd2160');
-            if (e.target.setPlaybackQuality) e.target.setPlaybackQuality('hd2160');
-          } catch (_) {}
+    // Usar playlist con 2 copias del mismo ID evita que YouTube entre en modo pausa al reiniciar
+    const nativePlaylist = isSingleItem ? `${vid},${vid}` : undefined;
 
-          if (autoStart) {
+    const playerVars = {
+      autoplay: 1,
+      mute: 1,
+      controls: 0,
+      disablekb: 1,
+      fs: 0,
+      rel: 0,
+      modestbranding: 1,
+      playsinline: 1,
+      iv_load_policy: 3,
+      cc_load_policy: 0,
+      loop: isSingleItem ? 1 : 0,
+      playlist: nativePlaylist,
+      vq: 'hd2160',
+      origin: window.location.origin
+    };
+
+    if (ytReady && window.YT && window.YT.Player) {
+      ytPlayer = new YT.Player('yt-player-instance', {
+        videoId: vid,
+        playerVars,
+        events: {
+          onReady: (e) => {
+            e.target.mute();
+            try {
+              if (e.target.setPlaybackQualityRange) e.target.setPlaybackQualityRange('hd1080', 'hd2160');
+              if (e.target.setPlaybackQuality) e.target.setPlaybackQuality('hd2160');
+            } catch (_) {}
             e.target.playVideo();
-          } else {
-            // Pre-buffer oculto: reproduce 250ms en silencio detras y queda listo en 0s sin cartel de pausa
-            e.target.playVideo();
-            setTimeout(() => {
-              if (activeYtSlot !== slotIdx && ytPlayers[slotIdx] && ytPlayers[slotIdx].pauseVideo) {
-                ytPlayers[slotIdx].pauseVideo();
-              }
-            }, 250);
-          }
-        },
-        onStateChange: (e) => {
-          if (e.data === YT.PlayerState.ENDED && activeYtSlot === slotIdx && !ytSwitching) {
-            triggerSeamlessYtSwap(vid);
-          }
-        },
-        onError: () => {
-          if (activeYtSlot === slotIdx) {
+          },
+          onStateChange: (e) => {
+            if (e.data === YT.PlayerState.ENDED && !isSingleItem) {
+              playNext();
+            }
+          },
+          onError: () => {
             setTimeout(playNext, 1500);
           }
         }
-      }
-    });
-  }
-
-  function triggerSeamlessYtSwap(vid) {
-    if (ytSwitching || !activeScreenId) return;
-    ytSwitching = true;
-
-    const nextSlot = activeYtSlot === 0 ? 1 : 0;
-    const oldSlot = activeYtSlot;
-    const nextP = ytPlayers[nextSlot];
-
-    if (nextP && typeof nextP.playVideo === 'function') {
-      nextP.mute();
-      nextP.playVideo();
-
-      // Espera 140ms para que el frame del reproductor B ya este pintado antes de traerlo al frente
-      setTimeout(() => {
-        setVisibleYtLayer(nextSlot);
-        // Recrea el reproductor viejo en segundo plano (sin llamar nunca a seekTo!)
-        setTimeout(() => {
-          createYtSlotInstance(oldSlot, vid, false);
-          ytSwitching = false;
-        }, 400);
-      }, 140);
+      });
     } else {
-      createYtSlotInstance(nextSlot, vid, true);
       setTimeout(() => {
-        setVisibleYtLayer(nextSlot);
-        ytSwitching = false;
-      }, 300);
-    }
-  }
-
-  function playYouTubeSeamlessLoop(vid, isSingleItem) {
-    destroyYouTubePlayers();
-
-    if (!ytReady || !window.YT || !window.YT.Player) {
-      setTimeout(() => {
-        if (activeScreenId) playYouTubeSeamlessLoop(vid, isSingleItem);
+        if (activeScreenId) playYouTubeVideo(vid, isSingleItem);
       }, 400);
-      return;
-    }
-
-    setVisibleYtLayer(0);
-    createYtSlotInstance(0, vid, true);
-
-    if (isSingleItem) {
-      // Pre-carga el segundo reproductor detras a los 2 segundos de iniciado el primero
-      setTimeout(() => {
-        if (activeScreenId && playQueue.length === 1) {
-          createYtSlotInstance(1, vid, false);
-        }
-      }, 2000);
-
-      ytSeamlessWatcher = setInterval(() => {
-        if (ytSwitching || !activeScreenId) return;
-        const p = ytPlayers[activeYtSlot];
-        if (!p || typeof p.getCurrentTime !== 'function' || typeof p.getDuration !== 'function') return;
-
-        const dur = p.getDuration();
-        const cur = p.getCurrentTime();
-        // Cambia al reproductor B 0.40s antes de que YouTube llegue al final y muestre botones/pausa
-        if (dur > 2 && cur > 0 && (dur - cur) <= 0.40) {
-          triggerSeamlessYtSwap(vid);
-        }
-      }, 100);
-    } else {
-      ytSeamlessWatcher = setInterval(() => {
-        const p = ytPlayers[activeYtSlot];
-        if (p && typeof p.getPlayerState === 'function' && p.getPlayerState() === YT.PlayerState.ENDED) {
-          stopYtSeamlessWatcher();
-          playNext();
-        }
-      }, 250);
     }
   }
 
@@ -1026,7 +914,7 @@
     const emptyBox = document.getElementById('empty-msg');
 
     if (!playQueue.length) {
-      destroyYouTubePlayers();
+      destroyYouTubePlayer();
       dVid.pause();
       dVid.removeAttribute('src');
       dVid.load();
@@ -1051,9 +939,9 @@
       vidBox.style.display = 'none';
       imgBox.style.display = 'none';
       ytBox.style.display = 'flex';
-      playYouTubeSeamlessLoop(resolved.ytId, isSingleItem);
+      playYouTubeVideo(resolved.ytId, isSingleItem);
     } else if (resolved.kind === 'video') {
-      destroyYouTubePlayers();
+      destroyYouTubePlayer();
       ytBox.style.display = 'none';
       imgBox.style.display = 'none';
       vidBox.style.display = 'flex';
@@ -1065,7 +953,7 @@
       dVid.muted = true;
       dVid.play().catch(() => {});
     } else {
-      destroyYouTubePlayers();
+      destroyYouTubePlayer();
       dVid.pause();
       dVid.removeAttribute('src');
       ytBox.style.display = 'none';
@@ -1171,13 +1059,11 @@
 
   function getMediaTypeLabel(t) {
     if (t === 'youtube') return '🎬 Video YouTube';
-    if (t === 'drive') return '📁 Video MP4 Directo';
     return '🖼️ Imagen / Placa';
   }
 
   function getMediaPlaceholder(t) {
     if (t === 'youtube') return 'https://youtu.be/... o https://www.youtube.com/watch?v=...';
-    if (t === 'drive') return 'https://.../video.mp4';
     return 'https://.../promo.png';
   }
 
