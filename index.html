@@ -98,8 +98,10 @@
   input, select { width: 100%; background: #060e1a; border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 10px 12px; border-radius: 8px; font-size: 0.95rem; }
   input:focus, select:focus { border-color: var(--ypf-cyan); outline: none; }
 
-  .sub-tabs { display: flex; gap: 8px; margin-bottom: 15px; flex-wrap: wrap; }
-  .sub-tab-btn { background: #060e1a; color: var(--text-muted); border: 1px solid rgba(255,255,255,0.15); padding: 9px 16px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.88rem; }
+  .sub-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sub-tab-btn { background: #060e1a; color: var(--text-muted); border: 1px solid rgba(255,255,255,0.15); padding: 9px 15px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.86rem; transition: 0.15s; }
+  .sub-tab-btn.active-cafe { background: #d97706; color: #fff; border-color: #f59e0b; }
+  .sub-tab-btn.active-food { background: #e31c79; color: #fff; border-color: #ff69b4; }
   .sub-tab-btn.active-with { background: #10b981; color: #000; border-color: #10b981; }
   .sub-tab-btn.active-without { background: #f59e0b; color: #000; border-color: #f59e0b; }
 
@@ -153,7 +155,6 @@
     </div>
 
     <div class="header-actions">
-      <!-- Selector Global Con Precio / Sin Precio -->
       <div class="price-toggle-pill" title="Cambia en vivo el modo de precios en las 4 TVs de Full">
         <button type="button" id="menu-btn-price" class="price-pill-btn active-price" onclick="setGlobalPriceMode(true)">💲 Con Precio</button>
         <button type="button" id="menu-btn-noprice" class="price-pill-btn" onclick="setGlobalPriceMode(false)">🚫 Sin Precio</button>
@@ -222,7 +223,6 @@
     <div id="img-container"><img id="slide-img" src="" alt="Promo"></div>
     <div id="empty-msg">No hay contenido cargado o vigente para esta pantalla.<br><small>Ingresá a Configuración para agregar videos o imágenes.</small></div>
   </div>
-  <!-- Capa invisible que alterna los botones al hacer clic en cualquier lado -->
   <div id="click-catcher" onclick="toggleHud()"></div>
   <div id="player-hud">
     <button class="hud-btn" id="btn-rotate" onclick="cycleRotation(event)" style="display:none;">↻ Rotar (0°)</button>
@@ -247,7 +247,7 @@
       </svg>
       <div>
         <h2>Configuración de Pantallas</h2>
-        <p style="color:var(--text-muted); font-size:0.9rem;">Soporta videos de Google Drive (.mp4), YouTube e Imágenes</p>
+        <p style="color:var(--text-muted); font-size:0.9rem;">Videos separados por Cafetería / Comidas y Con / Sin Precio</p>
       </div>
     </div>
     <div style="display:flex; gap:10px; flex-wrap:wrap;">
@@ -264,7 +264,6 @@
 
   <!-- TAB 1: PANTALLAS -->
   <div id="tab-screens" class="tab-content">
-    <!-- Control Global Full en Configuración -->
     <div class="panel-box" style="border-color: rgba(0, 169, 224, 0.4);">
       <h3>⚡ Control Global de Tienda Full (Precios y Franja Horaria)</h3>
       <div class="form-row">
@@ -301,23 +300,21 @@
           </select>
         </div>
 
-        <!-- Opciones específicas de rotación de rol para Full -->
         <div id="full-role-cafe-box">
-          <label>Rol en 06–12h y 16–20h (3 Café / 1 Comidas):</label>
+          <label>Qué pasa en 06–12h y 16–20h (3 Café / 1 Comidas):</label>
           <select id="cfg-role-cafe">
-            <option value="CAFE">☕ Cafetería</option>
-            <option value="FOOD">🍔 Comidas y Promos</option>
+            <option value="CAFE">☕ Videos de Cafetería</option>
+            <option value="FOOD">🍔 Videos de Comidas y Promos</option>
           </select>
         </div>
         <div id="full-role-food-box">
-          <label>Rol en 12–16h y 20–22h (3 Comidas / 1 Café):</label>
+          <label>Qué pasa en 12–16h y 20–22h (3 Comidas / 1 Café):</label>
           <select id="cfg-role-food">
-            <option value="FOOD">🍔 Comidas y Promos</option>
-            <option value="CAFE">☕ Cafetería</option>
+            <option value="FOOD">🍔 Videos de Comidas y Promos</option>
+            <option value="CAFE">☕ Videos de Cafetería</option>
           </select>
         </div>
 
-        <!-- Horarios de Boxes -->
         <div id="boxes-on-box" style="display:none;">
           <label>Hora Encendido Automático:</label>
           <input type="time" id="cfg-on-time" value="08:00">
@@ -338,18 +335,26 @@
       </div>
     </div>
 
-    <!-- PANEL LISTA DE REPRODUCCION FULL (5 OPCIONES CON PRECIO / 5 SIN PRECIO) -->
+    <!-- PANEL LISTA DE REPRODUCCION FULL: CATEGORIA (CAFETERIA / COMIDAS) + PRECIO (CON / SIN) -->
     <div id="full-playlist-panel" class="panel-box">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
-        <h3 style="margin:0;">Videos / Imágenes de esta TV (5 opciones por modo)</h3>
-        <div class="sub-tabs" style="margin-bottom:0;">
-          <button type="button" id="subtab-with" class="sub-tab-btn active-with" onclick="switchFullPriceTab('withPrice')">💲 Con Precio (5 slots)</button>
-          <button type="button" id="subtab-without" class="sub-tab-btn" onclick="switchFullPriceTab('withoutPrice')">🚫 Sin Precio (5 slots)</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+        <h3 style="margin:0;">Carpetas de Video de esta TV (5 slots cada una)</h3>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <!-- Selector Cafetería vs Comidas -->
+          <div class="sub-tabs">
+            <button type="button" id="subtab-cat-cafe" class="sub-tab-btn active-cafe" onclick="switchFullCategoryTab('CAFE')">☕ Videos Cafetería</button>
+            <button type="button" id="subtab-cat-food" class="sub-tab-btn" onclick="switchFullCategoryTab('FOOD')">🍔 Videos Comidas</button>
+          </div>
+          <!-- Selector Con Precio vs Sin Precio -->
+          <div class="sub-tabs">
+            <button type="button" id="subtab-with" class="sub-tab-btn active-with" onclick="switchFullPriceTab('withPrice')">💲 Con Precio</button>
+            <button type="button" id="subtab-without" class="sub-tab-btn" onclick="switchFullPriceTab('withoutPrice')">🚫 Sin Precio</button>
+          </div>
         </div>
       </div>
-      <p style="color:var(--text-muted); font-size:0.83rem; margin-bottom:14px;">
-        Podés pegar enlaces compartidos de <b>Google Drive</b> (con acceso "Cualquier persona con el enlace"), links de <b>YouTube</b> o links directos de <b>Imagen</b>.
-      </p>
+      <div id="full-current-folder-banner" style="background:rgba(255,255,255,0.06); padding:9px 14px; border-radius:8px; font-size:0.86rem; font-weight:700; color:#fde047; margin-bottom:14px;">
+        Editando: ☕ Cafetería • 💲 Con Precio (5 opciones)
+      </div>
       <div id="full-slots-container"></div>
     </div>
 
@@ -463,16 +468,27 @@
     return Array.from({ length: 5 }, () => ({ type: 'drive', url: '', duration: 10, expiry: '' }));
   }
 
+  function defaultFullScreenData(roleCafe, roleFood) {
+    return {
+      roleCafe,
+      roleFood,
+      cafeWithPrice: empty5Slots(),
+      cafeWithoutPrice: empty5Slots(),
+      foodWithPrice: empty5Slots(),
+      foodWithoutPrice: empty5Slots()
+    };
+  }
+
   let dbData = {
     pin: "1234",
     reloadToken: 1,
     showPrices: true,
     fullScheduleMode: "AUTO",
     screens: {
-      full1: { roleCafe: "CAFE", roleFood: "CAFE", withPrice: empty5Slots(), withoutPrice: empty5Slots(), items: [] },
-      full2: { roleCafe: "CAFE", roleFood: "FOOD", withPrice: empty5Slots(), withoutPrice: empty5Slots(), items: [] },
-      full3: { roleCafe: "CAFE", roleFood: "FOOD", withPrice: empty5Slots(), withoutPrice: empty5Slots(), items: [] },
-      full4: { roleCafe: "FOOD", roleFood: "FOOD", withPrice: empty5Slots(), withoutPrice: empty5Slots(), items: [] },
+      full1: defaultFullScreenData("CAFE", "CAFE"),
+      full2: defaultFullScreenData("CAFE", "FOOD"),
+      full3: defaultFullScreenData("CAFE", "FOOD"),
+      full4: defaultFullScreenData("FOOD", "FOOD"),
       boxes1: { onTime: "08:00", offTime: "20:00", rotation: "0", items: [] },
       boxes2: { onTime: "08:00", offTime: "20:00", rotation: "0", items: [] }
     }
@@ -486,9 +502,15 @@
   let ytPlayer = null;
   let ytReady = false;
   let currentDeg = "0";
-  let activeFullPriceTab = "withPrice";
-  let tempWithPrice = empty5Slots();
-  let tempWithoutPrice = empty5Slots();
+
+  let activeFullCategoryTab = "CAFE"; // 'CAFE' | 'FOOD'
+  let activeFullPriceTab = "withPrice"; // 'withPrice' | 'withoutPrice'
+  let tempFullLists = {
+    cafeWithPrice: empty5Slots(),
+    cafeWithoutPrice: empty5Slots(),
+    foodWithPrice: empty5Slots(),
+    foodWithoutPrice: empty5Slots()
+  };
   let tempBoxesItems = [];
 
   const tag = document.createElement('script');
@@ -528,27 +550,19 @@
     return { kind: 'video', src: rawUrl };
   }
 
-  function normalizeFullSlots(arr, fallbackLegacyItems) {
+  function normalize5Slots(arr, fallbackArr) {
     const out = empty5Slots();
-    if (Array.isArray(arr) && arr.length > 0) {
-      for (let i = 0; i < 5; i++) {
-        if (arr[i]) {
+    const source = (Array.isArray(arr) && arr.length > 0) ? arr : fallbackArr;
+    if (Array.isArray(source)) {
+      for (let i = 0; i < Math.min(5, source.length); i++) {
+        if (source[i]) {
           out[i] = {
-            type: arr[i].type || 'drive',
-            url: arr[i].url || '',
-            duration: arr[i].duration || 10,
-            expiry: arr[i].expiry || ''
+            type: source[i].type || 'drive',
+            url: source[i].url || '',
+            duration: source[i].duration || 10,
+            expiry: source[i].expiry || ''
           };
         }
-      }
-    } else if (Array.isArray(fallbackLegacyItems) && fallbackLegacyItems.length > 0) {
-      for (let i = 0; i < Math.min(5, fallbackLegacyItems.length); i++) {
-        out[i] = {
-          type: fallbackLegacyItems[i].type || 'youtube',
-          url: fallbackLegacyItems[i].url || '',
-          duration: fallbackLegacyItems[i].duration || 10,
-          expiry: fallbackLegacyItems[i].expiry || ''
-        };
       }
     }
     return out;
@@ -604,10 +618,10 @@
         badge.textContent = "🌙 Apagada (22-06h)";
       } else if (role === "CAFE") {
         badge.className = "role-chip chip-cafe";
-        badge.textContent = "☕ Cafetería";
+        badge.textContent = "☕ Videos Cafetería";
       } else {
         badge.className = "role-chip chip-food";
-        badge.textContent = "🍔 Comidas / Promos";
+        badge.textContent = "🍔 Videos Comidas";
       }
     });
   }
@@ -758,6 +772,7 @@
     }
   }
 
+  // Cada 10 segundos verifica cambio de hora para rotar automáticamente de Cafetería a Comidas
   setInterval(() => {
     updateGlobalUI();
     if (activeScreenId) {
@@ -773,9 +788,19 @@
 
     let sourceItems = [];
     if (activeScreenId.startsWith('full')) {
-      sourceItems = dbData.showPrices !== false
-        ? normalizeFullSlots(scr.withPrice, scr.items)
-        : normalizeFullSlots(scr.withoutPrice, scr.items);
+      const block = getActiveFullTimeBlock();
+      const currentRole = getFullTvRole(activeScreenId, block); // 'CAFE' | 'FOOD' | 'SLEEP'
+      const showP = dbData.showPrices !== false;
+
+      if (currentRole === 'FOOD') {
+        sourceItems = showP
+          ? normalize5Slots(scr.foodWithPrice, scr.withPrice || scr.items)
+          : normalize5Slots(scr.foodWithoutPrice, scr.withoutPrice || scr.items);
+      } else {
+        sourceItems = showP
+          ? normalize5Slots(scr.cafeWithPrice, scr.withPrice || scr.items)
+          : normalize5Slots(scr.cafeWithoutPrice, scr.withoutPrice || scr.items);
+      }
     } else {
       sourceItems = scr.items || [];
     }
@@ -911,10 +936,24 @@
     btn.classList.add('active');
   };
 
-  window.switchFullPriceTab = (tabKey) => {
-    activeFullPriceTab = tabKey;
-    document.getElementById('subtab-with').className = 'sub-tab-btn' + (tabKey === 'withPrice' ? ' active-with' : '');
-    document.getElementById('subtab-without').className = 'sub-tab-btn' + (tabKey === 'withoutPrice' ? ' active-without' : '');
+  function getActiveTempFullKey() {
+    if (activeFullCategoryTab === 'CAFE') {
+      return activeFullPriceTab === 'withPrice' ? 'cafeWithPrice' : 'cafeWithoutPrice';
+    }
+    return activeFullPriceTab === 'withPrice' ? 'foodWithPrice' : 'foodWithoutPrice';
+  }
+
+  window.switchFullCategoryTab = (catKey) => {
+    activeFullCategoryTab = catKey;
+    document.getElementById('subtab-cat-cafe').className = 'sub-tab-btn' + (catKey === 'CAFE' ? ' active-cafe' : '');
+    document.getElementById('subtab-cat-food').className = 'sub-tab-btn' + (catKey === 'FOOD' ? ' active-food' : '');
+    renderFull5SlotsForm();
+  };
+
+  window.switchFullPriceTab = (priceKey) => {
+    activeFullPriceTab = priceKey;
+    document.getElementById('subtab-with').className = 'sub-tab-btn' + (priceKey === 'withPrice' ? ' active-with' : '');
+    document.getElementById('subtab-without').className = 'sub-tab-btn' + (priceKey === 'withoutPrice' ? ' active-without' : '');
     renderFull5SlotsForm();
   };
 
@@ -935,8 +974,13 @@
     if (isFull) {
       document.getElementById('cfg-role-cafe').value = scr.roleCafe || (id === 'full4' ? 'FOOD' : 'CAFE');
       document.getElementById('cfg-role-food').value = scr.roleFood || (id === 'full1' ? 'CAFE' : 'FOOD');
-      tempWithPrice = normalizeFullSlots(scr.withPrice, scr.items);
-      tempWithoutPrice = normalizeFullSlots(scr.withoutPrice, []);
+      tempFullLists = {
+        cafeWithPrice: normalize5Slots(scr.cafeWithPrice, scr.withPrice || scr.items),
+        cafeWithoutPrice: normalize5Slots(scr.cafeWithoutPrice, scr.withoutPrice),
+        foodWithPrice: normalize5Slots(scr.foodWithPrice, []),
+        foodWithoutPrice: normalize5Slots(scr.foodWithoutPrice, [])
+      };
+      switchFullCategoryTab(activeFullCategoryTab);
       switchFullPriceTab(activeFullPriceTab);
     } else {
       document.getElementById('cfg-on-time').value = scr.onTime || "08:00";
@@ -961,13 +1005,20 @@
 
   function renderFull5SlotsForm() {
     const box = document.getElementById('full-slots-container');
-    const list = activeFullPriceTab === 'withPrice' ? tempWithPrice : tempWithoutPrice;
-    const modeLabel = activeFullPriceTab === 'withPrice' ? 'Con Precio' : 'Sin Precio';
+    const folderKey = getActiveTempFullKey();
+    const list = tempFullLists[folderKey];
+
+    const catText = activeFullCategoryTab === 'CAFE' ? '☕ Videos Cafetería' : '🍔 Videos Comidas';
+    const priceText = activeFullPriceTab === 'withPrice' ? '💲 Con Precio' : '🚫 Sin Precio';
+    const banner = document.getElementById('full-current-folder-banner');
+    if (banner) {
+      banner.textContent = `Editando carpeta: ${catText} • ${priceText} (5 opciones)`;
+    }
 
     box.innerHTML = list.map((it, idx) => `
       <div class="item-slot">
         <div class="slot-header">
-          <span>Opción #${idx + 1} (${modeLabel}) • ${getMediaTypeLabel(it.type)}</span>
+          <span>Opción #${idx + 1} (${catText} • ${priceText}) • ${getMediaTypeLabel(it.type)}</span>
           ${it.url ? `<button type="button" class="btn-del" onclick="clearFullSlot(${idx})">Limpiar</button>` : ''}
         </div>
         <div class="form-row">
@@ -1002,13 +1053,13 @@
   }
 
   window.updateFullSlot = (idx, key, val) => {
-    const list = activeFullPriceTab === 'withPrice' ? tempWithPrice : tempWithoutPrice;
-    list[idx][key] = val;
+    const folderKey = getActiveTempFullKey();
+    tempFullLists[folderKey][idx][key] = val;
   };
 
   window.clearFullSlot = (idx) => {
-    const list = activeFullPriceTab === 'withPrice' ? tempWithPrice : tempWithoutPrice;
-    list[idx] = { type: 'drive', url: '', duration: 10, expiry: '' };
+    const folderKey = getActiveTempFullKey();
+    tempFullLists[folderKey][idx] = { type: 'drive', url: '', duration: 10, expiry: '' };
     renderFull5SlotsForm();
   };
 
@@ -1068,8 +1119,10 @@
       const payload = {
         roleCafe: document.getElementById('cfg-role-cafe').value,
         roleFood: document.getElementById('cfg-role-food').value,
-        withPrice: tempWithPrice,
-        withoutPrice: tempWithoutPrice
+        cafeWithPrice: tempFullLists.cafeWithPrice,
+        cafeWithoutPrice: tempFullLists.cafeWithoutPrice,
+        foodWithPrice: tempFullLists.foodWithPrice,
+        foodWithoutPrice: tempFullLists.foodWithoutPrice
       };
       await set(ref(db, `estacionConfig/screens/${id}`), payload);
     } else {
