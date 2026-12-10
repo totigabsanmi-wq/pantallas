@@ -60,7 +60,7 @@
   .chip-food { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
   .chip-sleep { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
 
-  /* REPRODUCTOR PANTALLA COMPLETA SIN ZOOM */
+  /* REPRODUCTOR PANTALLA COMPLETA SIN ZOOM Y CON DOBLE VIDEO PRECARGADO */
   #player-view { display: none; position: fixed; inset: 0; background: #000; z-index: 100; overflow: hidden; }
   #player-stage { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; position: relative; transition: transform 0.25s ease; }
   #player-stage.rot-90 { width: 100vh; height: 100vw; transform: rotate(90deg); transform-origin: center center; position: absolute; top: 50%; left: 50%; margin-top: -50vw; margin-left: -50vh; }
@@ -70,7 +70,10 @@
   #yt-container, #img-container, #video-container { width: 100%; height: 100%; display: none; align-items: center; justify-content: center; position: relative; background: #000; }
   #yt-container iframe { width: 100%; height: 100%; border: none; pointer-events: none; }
   #img-container img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-  #video-container video { width: 100%; height: 100%; object-fit: contain; pointer-events: none; background: #000; }
+
+  .vid-slot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; background: #000; opacity: 0; z-index: 1; }
+  .vid-slot.active-vid { opacity: 1; z-index: 2; }
+
   #sleep-screen { display: none; position: fixed; inset: 0; background: #000; z-index: 150; }
   #empty-msg { color: #64748b; font-size: 1.25rem; text-align: center; padding: 20px; line-height: 1.5; }
 
@@ -221,7 +224,10 @@
     <div id="yt-container">
       <div id="yt-frame-slot" style="width:100%; height:100%;"></div>
     </div>
-    <div id="video-container"><video id="drive-video" autoplay muted playsinline></video></div>
+    <div id="video-container">
+      <video id="drive-video-0" class="vid-slot active-vid" muted playsinline preload="auto"></video>
+      <video id="drive-video-1" class="vid-slot" muted playsinline preload="auto"></video>
+    </div>
     <div id="img-container"><img id="slide-img" src="" alt="Promo"></div>
     <div id="empty-msg">No hay contenido cargado o vigente para esta carpeta.<br><small id="empty-msg-detail">Revisá la franja horaria (Cafetería / Comidas) y el modo (Con / Sin Precio) en Configuración.</small></div>
   </div>
@@ -249,7 +255,7 @@
       </svg>
       <div>
         <h2>Configuración de Pantallas</h2>
-        <p style="color:var(--text-muted); font-size:0.9rem;">Videos separados por Cafetería / Comidas y Con / Sin Precio</p>
+        <p style="color:var(--text-muted); font-size:0.9rem;">Google Drive MP4 sin cortes • YouTube • Imágenes</p>
       </div>
     </div>
     <div style="display:flex; gap:10px; flex-wrap:wrap;">
@@ -352,16 +358,19 @@
           </div>
         </div>
       </div>
-      <div id="full-current-folder-banner" style="background:rgba(255,255,255,0.06); padding:9px 14px; border-radius:8px; font-size:0.86rem; font-weight:700; color:#fde047; margin-bottom:14px;">
+      <div id="full-current-folder-banner" style="background:rgba(255,255,255,0.06); padding:9px 14px; border-radius:8px; font-size:0.86rem; font-weight:700; color:#fde047; margin-bottom:10px;">
         Editando: ☕ Cafetería • 💲 Con Precio (5 opciones)
       </div>
+      <p style="color:var(--text-muted); font-size:0.8rem; margin-bottom:14px;">
+        💡 <strong>Para usar Google Drive:</strong> Subí el MP4 (&lt;100 MB), ponelo como <em>"Cualquier persona con el enlace"</em> y pegá el link acá. Se precarga en segundo plano sin pantalla negra.
+      </p>
       <div id="full-slots-container"></div>
     </div>
 
     <!-- PANEL LISTA DE REPRODUCCION BOXES -->
     <div id="boxes-playlist-panel" class="panel-box" style="display:none;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
-        <h3 style="margin:0;">Lista de Reproducción Boxes (YouTube + Imágenes)</h3>
+        <h3 style="margin:0;">Lista de Reproducción Boxes (Drive MP4 + YouTube + Imágenes)</h3>
         <button class="btn-primary" onclick="addBoxesPlaylistItem()">+ Agregar Video o Imagen</button>
       </div>
       <div id="boxes-items-container"></div>
@@ -465,7 +474,7 @@
   const db = getDatabase(app);
 
   function empty5Slots() {
-    return Array.from({ length: 5 }, () => ({ type: 'youtube', url: '', duration: 10, expiry: '' }));
+    return Array.from({ length: 5 }, () => ({ type: 'drive', url: '', duration: 10, expiry: '' }));
   }
 
   function defaultFullScreenData(roleCafe, roleFood) {
@@ -502,6 +511,7 @@
   let ytPlayer = null;
   let ytReady = false;
   let currentDeg = "0";
+  let activeVidSlot = 0;
 
   let activeFullCategoryTab = "CAFE";
   let activeFullPriceTab = "withPrice";
@@ -533,6 +543,20 @@
     if (slot) slot.innerHTML = '';
   }
 
+  function stopAllDriveVideos() {
+    [0, 1].forEach(idx => {
+      const v = document.getElementById('drive-video-' + idx);
+      if (v) {
+        v.onended = null;
+        v.onerror = null;
+        v.pause();
+        v.removeAttribute('src');
+        v.load();
+      }
+    });
+    activeVidSlot = 0;
+  }
+
   function extractYtId(url) {
     if (!url) return null;
     const clean = url.trim();
@@ -544,8 +568,13 @@
 
   function extractDriveId(url) {
     if (!url) return null;
-    const m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([a-zA-Z0-9_-]{15,})/);
+    const m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=download&)?id=)([a-zA-Z0-9_-]{15,})/);
     return m ? m[1] : null;
+  }
+
+  function buildDriveVideoSrc(driveId) {
+    // Endpoint directo de streaming de Google Drive para archivos < 100MB compartidos publicamente
+    return `https://drive.google.com/uc?export=download&confirm=t&id=${driveId}`;
   }
 
   function resolveMediaItem(item) {
@@ -560,8 +589,12 @@
       return { kind: 'image', src: rawUrl };
     }
 
-    if (ytId) {
-      return { kind: 'youtube', ytId };
+    if (item.type === 'youtube' || (ytId && !driveId)) {
+      return { kind: 'youtube', ytId: ytId || rawUrl };
+    }
+
+    if (driveId) {
+      return { kind: 'video', src: buildDriveVideoSrc(driveId), fallbackSrc: `https://drive.usercontent.google.com/download?id=${driveId}&export=download&confirm=t` };
     }
 
     return { kind: 'video', src: rawUrl };
@@ -574,7 +607,7 @@
       for (let i = 0; i < Math.min(5, source.length); i++) {
         if (source[i]) {
           out[i] = {
-            type: source[i].type || 'youtube',
+            type: source[i].type || 'drive',
             url: source[i].url || '',
             duration: source[i].duration || 10,
             expiry: source[i].expiry || ''
@@ -713,7 +746,7 @@
       ytPlayer.mute();
       ytPlayer.playVideo();
     }
-    const dVid = document.getElementById('drive-video');
+    const dVid = document.getElementById('drive-video-' + activeVidSlot);
     if (dVid && dVid.src && dVid.paused) {
       dVid.muted = true;
       dVid.play().catch(() => {});
@@ -726,8 +759,7 @@
     playQueue = [];
     clearTimeout(slideTimer);
     destroyYouTubePlayer();
-    const dVid = document.getElementById('drive-video');
-    if (dVid) { dVid.pause(); dVid.removeAttribute('src'); dVid.load(); }
+    stopAllDriveVideos();
     history.replaceState(null, '', window.location.pathname);
     document.getElementById('player-view').style.display = 'none';
     document.getElementById('menu-view').style.display = 'block';
@@ -776,7 +808,7 @@
 
     const sleepEl = document.getElementById('sleep-screen');
     sleepEl.style.display = isAwake ? 'none' : 'block';
-    const dVid = document.getElementById('drive-video');
+    const dVid = document.getElementById('drive-video-' + activeVidSlot);
 
     if (!isAwake) {
       clearTimeout(slideTimer);
@@ -846,6 +878,26 @@
     playNext();
   }
 
+  function preloadNextDriveVideo(nextIdx) {
+    if (!playQueue.length || playQueue.length <= 1) return;
+    const nextItem = playQueue[nextIdx % playQueue.length];
+    const resolvedNext = resolveMediaItem(nextItem);
+    const bufferSlot = activeVidSlot === 0 ? 1 : 0;
+    const bufferVid = document.getElementById('drive-video-' + bufferSlot);
+    if (!bufferVid) return;
+
+    if (resolvedNext.kind === 'video') {
+      if (bufferVid.dataset.loadedSrc !== resolvedNext.src) {
+        bufferVid.dataset.loadedSrc = resolvedNext.src;
+        bufferVid.src = resolvedNext.src;
+        bufferVid.load();
+      }
+    } else {
+      bufferVid.removeAttribute('src');
+      bufferVid.dataset.loadedSrc = '';
+    }
+  }
+
   function playYouTubeVideo(vid, isSingleItem) {
     destroyYouTubePlayer();
 
@@ -855,7 +907,6 @@
     targetDiv.id = 'yt-player-instance';
     slot.appendChild(targetDiv);
 
-    // Usar playlist con 2 copias del mismo ID evita que YouTube entre en modo pausa al reiniciar
     const nativePlaylist = isSingleItem ? `${vid},${vid}` : undefined;
 
     const playerVars = {
@@ -882,10 +933,6 @@
         events: {
           onReady: (e) => {
             e.target.mute();
-            try {
-              if (e.target.setPlaybackQualityRange) e.target.setPlaybackQualityRange('hd1080', 'hd2160');
-              if (e.target.setPlaybackQuality) e.target.setPlaybackQuality('hd2160');
-            } catch (_) {}
             e.target.playVideo();
           },
           onStateChange: (e) => {
@@ -909,15 +956,12 @@
     clearTimeout(slideTimer);
     const ytBox = document.getElementById('yt-container');
     const vidBox = document.getElementById('video-container');
-    const dVid = document.getElementById('drive-video');
     const imgBox = document.getElementById('img-container');
     const emptyBox = document.getElementById('empty-msg');
 
     if (!playQueue.length) {
       destroyYouTubePlayer();
-      dVid.pause();
-      dVid.removeAttribute('src');
-      dVid.load();
+      stopAllDriveVideos();
       ytBox.style.display = 'none';
       vidBox.style.display = 'none';
       imgBox.style.display = 'none';
@@ -929,13 +973,13 @@
     if (currentIndex >= playQueue.length) currentIndex = 0;
     const isSingleItem = playQueue.length === 1;
     const item = playQueue[currentIndex];
-    currentIndex++;
+    const nextIdx = (currentIndex + 1) % playQueue.length;
+    currentIndex = nextIdx;
 
     const resolved = resolveMediaItem(item);
 
     if (resolved.kind === 'youtube') {
-      dVid.pause();
-      dVid.removeAttribute('src');
+      stopAllDriveVideos();
       vidBox.style.display = 'none';
       imgBox.style.display = 'none';
       ytBox.style.display = 'flex';
@@ -946,16 +990,51 @@
       imgBox.style.display = 'none';
       vidBox.style.display = 'flex';
 
-      dVid.loop = isSingleItem;
-      dVid.onended = () => { if (!isSingleItem) playNext(); };
-      dVid.onerror = () => { setTimeout(playNext, 1500); };
-      dVid.src = resolved.src;
-      dVid.muted = true;
-      dVid.play().catch(() => {});
+      const v0 = document.getElementById('drive-video-0');
+      const v1 = document.getElementById('drive-video-1');
+
+      // Si el video ya estaba precargado en el slot oculto, intercambiamos de capa en 0ms
+      const candidateSlot = (v1.dataset.loadedSrc === resolved.src) ? 1 : 0;
+      const currentVid = candidateSlot === 0 ? v0 : v1;
+      const prevVid = candidateSlot === 0 ? v1 : v0;
+
+      activeVidSlot = candidateSlot;
+      currentVid.loop = isSingleItem;
+
+      if (currentVid.dataset.loadedSrc !== resolved.src) {
+        currentVid.dataset.loadedSrc = resolved.src;
+        currentVid.src = resolved.src;
+      }
+
+      let triedFallback = false;
+      currentVid.onerror = () => {
+        if (!triedFallback && resolved.fallbackSrc) {
+          triedFallback = true;
+          currentVid.dataset.loadedSrc = resolved.fallbackSrc;
+          currentVid.src = resolved.fallbackSrc;
+          currentVid.play().catch(() => {});
+        } else {
+          setTimeout(playNext, 1200);
+        }
+      };
+
+      currentVid.onended = () => {
+        if (!isSingleItem) playNext();
+      };
+
+      currentVid.muted = true;
+      currentVid.play().then(() => {
+        currentVid.classList.add('active-vid');
+        prevVid.classList.remove('active-vid');
+        prevVid.pause();
+        preloadNextDriveVideo(nextIdx);
+      }).catch(() => {
+        currentVid.classList.add('active-vid');
+        prevVid.classList.remove('active-vid');
+      });
     } else {
       destroyYouTubePlayer();
-      dVid.pause();
-      dVid.removeAttribute('src');
+      stopAllDriveVideos();
       ytBox.style.display = 'none';
       vidBox.style.display = 'none';
       imgBox.style.display = 'flex';
@@ -1058,13 +1137,15 @@
   };
 
   function getMediaTypeLabel(t) {
+    if (t === 'drive') return '📁 Video Google Drive (MP4)';
     if (t === 'youtube') return '🎬 Video YouTube';
     return '🖼️ Imagen / Placa';
   }
 
   function getMediaPlaceholder(t) {
+    if (t === 'drive') return 'https://drive.google.com/file/d/.../view?usp=sharing';
     if (t === 'youtube') return 'https://youtu.be/... o https://www.youtube.com/watch?v=...';
-    return 'https://.../promo.png';
+    return 'https://drive.google.com/file/d/.../view?usp=sharing';
   }
 
   function renderFull5SlotsForm() {
@@ -1089,6 +1170,7 @@
           <div>
             <label>Tipo de archivo:</label>
             <select onchange="updateFullSlot(${idx}, 'type', this.value); renderFull5SlotsForm();">
+              <option value="drive" ${it.type==='drive'?'selected':''}>Video Google Drive (MP4)</option>
               <option value="youtube" ${it.type==='youtube'?'selected':''}>Video de YouTube</option>
               <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa (Drive o URL)</option>
             </select>
@@ -1122,7 +1204,7 @@
 
   window.clearFullSlot = (idx) => {
     const folderKey = getActiveTempFullKey();
-    tempFullLists[folderKey][idx] = { type: 'youtube', url: '', duration: 10, expiry: '' };
+    tempFullLists[folderKey][idx] = { type: 'drive', url: '', duration: 10, expiry: '' };
     renderFull5SlotsForm();
   };
 
@@ -1142,6 +1224,7 @@
           <div>
             <label>Tipo de archivo:</label>
             <select onchange="updateBoxesItem(${idx}, 'type', this.value); renderBoxesPlaylistForm();">
+              <option value="drive" ${it.type==='drive'?'selected':''}>Video Google Drive (MP4)</option>
               <option value="youtube" ${it.type==='youtube'?'selected':''}>Video de YouTube</option>
               <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa (Drive o URL)</option>
             </select>
@@ -1167,7 +1250,7 @@
   }
 
   window.addBoxesPlaylistItem = () => {
-    tempBoxesItems.push({ type: 'youtube', url: '', duration: 10, expiry: '' });
+    tempBoxesItems.push({ type: 'drive', url: '', duration: 10, expiry: '' });
     renderBoxesPlaylistForm();
   };
   window.removeBoxesPlaylistItem = (idx) => { tempBoxesItems.splice(idx, 1); renderBoxesPlaylistForm(); };
