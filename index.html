@@ -62,13 +62,18 @@
 
   /* REPRODUCTOR PANTALLA COMPLETA */
   #player-view { display: none; position: fixed; inset: 0; background: #000; z-index: 100; overflow: hidden; }
-  #player-stage { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; position: relative; transition: transform 0.25s ease; }
+  #player-stage { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; position: relative; transition: transform 0.25s ease; overflow: hidden; }
   #player-stage.rot-90 { width: 100vh; height: 100vw; transform: rotate(90deg); transform-origin: center center; position: absolute; top: 50%; left: 50%; margin-top: -50vw; margin-left: -50vh; }
   #player-stage.rot-180 { width: 100vw; height: 100vh; transform: rotate(180deg); transform-origin: center center; }
   #player-stage.rot-270 { width: 100vh; height: 100vw; transform: rotate(270deg); transform-origin: center center; position: absolute; top: 50%; left: 50%; margin-top: -50vw; margin-left: -50vh; }
   
-  #yt-container, #img-container, #video-container { width: 100%; height: 100%; display: none; align-items: center; justify-content: center; }
-  #yt-container iframe { width: 100%; height: 100%; border: none; pointer-events: none; }
+  #yt-container, #img-container, #video-container { width: 100%; height: 100%; display: none; align-items: center; justify-content: center; overflow: hidden; position: relative; }
+  /* Escala leve del iframe para recortar bordes con titulo/logo de YouTube */
+  #yt-container iframe { width: 100%; height: 100%; border: none; pointer-events: none; transform: scale(1.03); transform-origin: center center; }
+  /* Cortina negra breve solo al iniciar/cambiar video para ocultar UI inicial de YouTube */
+  #yt-curtain { position: absolute; inset: 0; background: #000; z-index: 10; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+  #yt-curtain.visible { opacity: 1; transition: none; }
+
   #img-container img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
   #video-container video { width: 100%; height: 100%; object-fit: contain; pointer-events: none; background: #000; }
   #sleep-screen { display: none; position: fixed; inset: 0; background: #000; z-index: 150; }
@@ -218,7 +223,10 @@
 <div id="player-view">
   <div id="sleep-screen"></div>
   <div id="player-stage">
-    <div id="yt-container"><div id="yt-player"></div></div>
+    <div id="yt-container">
+      <div id="yt-player"></div>
+      <div id="yt-curtain"></div>
+    </div>
     <div id="video-container"><video id="drive-video" autoplay muted playsinline></video></div>
     <div id="img-container"><img id="slide-img" src="" alt="Promo"></div>
     <div id="empty-msg">No hay contenido cargado o vigente para esta carpeta.<br><small id="empty-msg-detail">Revisá la franja horaria (Cafetería / Comidas) y el modo (Con / Sin Precio) en Configuración.</small></div>
@@ -500,6 +508,7 @@
   let ytPlayer = null;
   let ytReady = false;
   let ytCurrentVideoId = null;
+  let ytSeamlessLoopTimer = null;
   let currentDeg = "0";
 
   let activeFullCategoryTab = "CAFE";
@@ -522,6 +531,56 @@
       playNext();
     }
   };
+
+  function forceMaxQualityYouTube(player) {
+    if (!player) return;
+    try {
+      if (typeof player.setPlaybackQualityRange === 'function') {
+        player.setPlaybackQualityRange('hd1080', 'hd2160');
+      }
+      if (typeof player.setPlaybackQuality === 'function') {
+        player.setPlaybackQuality('hd2160');
+      }
+    } catch (_) {}
+  }
+
+  function showYtCurtainBriefly(ms = 450) {
+    const curtain = document.getElementById('yt-curtain');
+    if (!curtain) return;
+    curtain.classList.add('visible');
+    clearTimeout(curtain._hideTimer);
+    curtain._hideTimer = setTimeout(() => {
+      curtain.classList.remove('visible');
+    }, ms);
+  }
+
+  function stopSeamlessLoopWatcher() {
+    if (ytSeamlessLoopTimer) {
+      clearInterval(ytSeamlessLoopTimer);
+      ytSeamlessLoopTimer = null;
+    }
+  }
+
+  // Vigila cada 200ms para reiniciar antes de que YouTube muestre el boton de Play / pantalla final
+  function startSeamlessLoopWatcher() {
+    stopSeamlessLoopWatcher();
+    ytSeamlessLoopTimer = setInterval(() => {
+      if (!activeScreenId || !ytPlayer || typeof ytPlayer.getPlayerState !== 'function') return;
+      if (ytPlayer.getPlayerState() !== 1) return; // solo mientras reproduce
+
+      const dur = typeof ytPlayer.getDuration === 'function' ? ytPlayer.getDuration() : 0;
+      const cur = typeof ytPlayer.getCurrentTime === 'function' ? ytPlayer.getCurrentTime() : 0;
+      if (dur > 1 && (dur - cur) <= 0.35) {
+        if (playQueue.length <= 1) {
+          ytPlayer.seekTo(0.05, true);
+          ytPlayer.playVideo();
+          forceMaxQualityYouTube(ytPlayer);
+        } else {
+          playNext();
+        }
+      }
+    }, 200);
+  }
 
   function extractYtId(url) {
     if (!url) return null;
@@ -707,6 +766,7 @@
     if (ytPlayer && ytPlayer.playVideo && ytPlayer.getPlayerState && ytPlayer.getPlayerState() !== 1) {
       ytPlayer.mute();
       ytPlayer.playVideo();
+      forceMaxQualityYouTube(ytPlayer);
     }
     const dVid = document.getElementById('drive-video');
     if (dVid && dVid.src && dVid.paused) {
@@ -720,6 +780,7 @@
     activeScreenId = null;
     playQueue = [];
     ytCurrentVideoId = null;
+    stopSeamlessLoopWatcher();
     clearTimeout(slideTimer);
     if (ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo();
     const dVid = document.getElementById('drive-video');
@@ -776,12 +837,14 @@
 
     if (!isAwake) {
       clearTimeout(slideTimer);
+      stopSeamlessLoopWatcher();
       if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo();
       if (dVid && !dVid.paused) dVid.pause();
     } else {
       if (ytPlayer && ytPlayer.playVideo && ytPlayer.getPlayerState && ytPlayer.getPlayerState() === 2) {
         ytPlayer.mute();
         ytPlayer.playVideo();
+        startSeamlessLoopWatcher();
       }
       if (dVid && dVid.src && dVid.paused && document.getElementById('video-container').style.display === 'flex') {
         dVid.play().catch(() => {});
@@ -845,34 +908,35 @@
 
   function playYouTubeVideo(vid, isSingleItem) {
     ytCurrentVideoId = vid;
+    showYtCurtainBriefly(550);
+
     const playerVars = {
       autoplay: 1,
       mute: 1,
       controls: 0,
+      disablekb: 1,
+      fs: 0,
       rel: 0,
       modestbranding: 1,
       playsinline: 1,
       iv_load_policy: 3,
-      loop: isSingleItem ? 1 : 0,
-      playlist: isSingleItem ? vid : undefined,
+      cc_load_policy: 0,
+      vq: 'hd2160',
       origin: window.location.origin
     };
 
     if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
       ytPlayer.mute();
-      if (isSingleItem) {
-        ytPlayer.loadPlaylist([vid]);
-        ytPlayer.setLoop(true);
-      } else {
-        ytPlayer.setLoop(false);
-        ytPlayer.loadVideoById(vid);
-      }
+      ytPlayer.loadVideoById({ videoId: vid, suggestedQuality: 'hd2160' });
+      forceMaxQualityYouTube(ytPlayer);
       setTimeout(() => {
         if (ytPlayer && typeof ytPlayer.playVideo === 'function') {
           ytPlayer.mute();
           ytPlayer.playVideo();
+          forceMaxQualityYouTube(ytPlayer);
         }
-      }, 300);
+      }, 250);
+      startSeamlessLoopWatcher();
       return;
     }
 
@@ -883,14 +947,21 @@
         events: {
           onReady: (e) => {
             e.target.mute();
-            if (isSingleItem) e.target.setLoop(true);
+            forceMaxQualityYouTube(e.target);
             e.target.playVideo();
+            startSeamlessLoopWatcher();
           },
           onStateChange: (e) => {
+            if (e.data === YT.PlayerState.PLAYING) {
+              forceMaxQualityYouTube(e.target);
+              const curtain = document.getElementById('yt-curtain');
+              if (curtain) curtain.classList.remove('visible');
+            }
             if (e.data === YT.PlayerState.ENDED) {
               if (playQueue.length <= 1) {
-                e.target.seekTo(0);
+                e.target.seekTo(0.05, true);
                 e.target.playVideo();
+                forceMaxQualityYouTube(e.target);
               } else {
                 playNext();
               }
@@ -904,12 +975,13 @@
     } else {
       setTimeout(() => {
         if (activeScreenId) playYouTubeVideo(vid, isSingleItem);
-      }, 600);
+      }, 500);
     }
   }
 
   function playNext() {
     clearTimeout(slideTimer);
+    stopSeamlessLoopWatcher();
     const ytBox = document.getElementById('yt-container');
     const vidBox = document.getElementById('video-container');
     const dVid = document.getElementById('drive-video');
