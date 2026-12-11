@@ -1418,6 +1418,9 @@
     `).join('');
   }
 
+  window.renderFull5SlotsForm = renderFull5SlotsForm;
+  window.renderBoxesPlaylistForm = renderBoxesPlaylistForm;
+
   window.addBoxesPlaylistItem = () => {
     tempBoxesItems.push({ type: 'drive', url: '', duration: 10, expiry: '' });
     renderBoxesPlaylistForm();
