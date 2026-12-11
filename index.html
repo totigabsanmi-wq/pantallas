@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pantallas YPF - Sacoma S.A.</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Ccircle cx='100' cy='100' r='96'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='200' height='128' fill='%230052d4'/%3E%3Crect y='128' width='200' height='72' fill='%23ffffff'/%3E%3Ctext x='100' y='98' font-family='Arial Black, sans-serif' font-weight='900' font-size='54' fill='%23ffffff' text-anchor='middle' letter-spacing='2'%3EYPF%3C/text%3E%3Ctext x='100' y='162' font-family='Arial, sans-serif' font-weight='900' font-size='17' fill='%230052d4' text-anchor='middle'%3ESACOMA S.A.%3C/text%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Ccircle cx='100' cy='100' r='96'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='200' height='128' fill='%230052d4'/%3E%3Crect y='128' width='200' height='72' fill='%23ffffff'/%3E%3Ctext x='100' y='98' font-family='Arial Black, sans-serif' font-weight='900' font-size='54' fill='%23ffffff' text-anchor="middle" letter-spacing='2'%3EYPF%3C/text%3E%3Ctext x='100' y='162' font-family='Arial, sans-serif' font-weight='900' font-size='17' fill='%230052d4' text-anchor='middle'%3ESACOMA S.A.%3C/text%3E%3C/g%3E%3C/svg%3E">
 <style>
   :root {
     --ypf-navy: #041e42;
@@ -265,7 +265,7 @@
       </svg>
       <div>
         <h2>Configuración de Pantallas</h2>
-        <p style="color:var(--text-muted); font-size:0.9rem;">Reproductor YouTube + MP4 / Imágenes</p>
+        <p style="color:var(--text-muted); font-size:0.9rem;">Full (YouTube + MP4 / Imágenes) • Boxes (Solo YouTube)</p>
       </div>
     </div>
     <div style="display:flex; gap:10px; flex-wrap:wrap;">
@@ -374,12 +374,15 @@
       <div id="full-slots-container"></div>
     </div>
 
-    <!-- PANEL LISTA DE REPRODUCCION BOXES -->
+    <!-- PANEL LISTA DE REPRODUCCION BOXES (SOLO YOUTUBE) -->
     <div id="boxes-playlist-panel" class="panel-box" style="display:none;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
-        <h3 style="margin:0;">Lista de Reproducción Boxes (YouTube + MP4 + Imágenes)</h3>
-        <button class="btn-primary" onclick="addBoxesPlaylistItem()">+ Agregar Video o Imagen</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:10px;">
+        <h3 style="margin:0;">Lista de Reproducción Boxes (Solo YouTube)</h3>
+        <button class="btn-primary" onclick="addBoxesPlaylistItem()">+ Agregar Video de YouTube</button>
       </div>
+      <p style="color:var(--text-muted); font-size:0.84rem; margin-bottom:15px;">
+        Modo exclusivo YouTube para Boxes: cargá el enlace de YouTube y se reproduce directo sin subida a la nube.
+      </p>
       <div id="boxes-items-container"></div>
     </div>
 
@@ -435,7 +438,7 @@
   <!-- TAB 3: NUBE Y CLAVE -->
   <div id="tab-security" class="tab-content" style="display:none;">
     <div class="panel-box" style="max-width:620px; margin-bottom:20px;">
-      <h3>☁️ Subida de Videos e Imágenes (Supabase o Cloudinary)</h3>
+      <h3>☁️ Subida de Videos e Imágenes para Full (Supabase o Cloudinary)</h3>
       <div class="form-row">
         <div>
           <label>Proveedor de Subida:</label>
@@ -610,9 +613,14 @@
     return m ? m[1] : null;
   }
 
-  function resolveMediaItem(item) {
+  function resolveMediaItem(item, forceYoutubeOnly = false) {
     const rawUrl = (item.url || '').trim();
     const ytId = extractYtId(rawUrl);
+
+    if (forceYoutubeOnly) {
+      return { kind: 'youtube', ytId: ytId || rawUrl };
+    }
+
     const driveId = extractDriveId(rawUrl);
 
     if (item.type === 'image') {
@@ -909,7 +917,7 @@
       }
     } else {
       sourceItems = scr.items || [];
-      detailLabel = 'Ingresá a Configuración para cargar videos de YouTube o archivos.';
+      detailLabel = 'Ingresá a Configuración para cargar enlaces de YouTube.';
     }
 
     document.getElementById('empty-msg-title').textContent = 'No hay contenido cargado o vigente para esta carpeta.';
@@ -932,7 +940,7 @@
   function preloadNextDriveVideo(nextIdx) {
     if (!playQueue.length || playQueue.length <= 1) return;
     const nextItem = playQueue[nextIdx % playQueue.length];
-    const resolvedNext = resolveMediaItem(nextItem);
+    const resolvedNext = resolveMediaItem(nextItem, false);
     const bufferSlot = activeVidSlot === 0 ? 1 : 0;
     const bufferVid = document.getElementById('drive-video-' + bufferSlot);
     if (!bufferVid) return;
@@ -997,7 +1005,8 @@
     const nextIdx = (currentIndex + 1) % playQueue.length;
     currentIndex = nextIdx;
 
-    const resolved = resolveMediaItem(item);
+    const isBoxesScreen = Boolean(activeScreenId && activeScreenId.startsWith('boxes'));
+    const resolved = resolveMediaItem(item, isBoxesScreen);
 
     if (resolved.kind === 'youtube') {
       stopAllDriveVideos();
@@ -1079,15 +1088,12 @@
       tempFullLists[folderKey][idx].type = isImg ? 'image' : 'drive';
       tempFullLists[folderKey][idx].url = downloadURL;
       renderFull5SlotsForm();
-    } else {
-      tempBoxesItems[idx].type = isImg ? 'image' : 'drive';
-      tempBoxesItems[idx].url = downloadURL;
-      renderBoxesPlaylistForm();
     }
     showToast("✓ Archivo subido. Recordá tocar Guardar Cambios.");
   }
 
   window.uploadMediaFile = (fileInput, targetMode, idx) => {
+    if (targetMode === 'boxes') return;
     const file = fileInput.files && fileInput.files[0];
     if (!file) return;
 
@@ -1286,7 +1292,12 @@
       document.getElementById('cfg-on-time').value = scr.onTime || "08:00";
       document.getElementById('cfg-off-time').value = scr.offTime || "20:00";
       document.getElementById('cfg-rotation').value = scr.rotation || "0";
-      tempBoxesItems = JSON.parse(JSON.stringify(scr.items || []));
+      tempBoxesItems = (scr.items || []).map(it => ({
+        type: 'youtube',
+        url: it.url || '',
+        duration: it.duration || 32,
+        expiry: it.expiry || ''
+      }));
       renderBoxesPlaylistForm();
     }
   };
@@ -1337,7 +1348,7 @@
           <div style="grid-column: span 2;">
             <label>Enlace de YouTube o URL:</label>
             <input type="text" value="${(it.url || '').replace(/"/g, '&quot;')}"
-              placeholder="Ej: https://youtu.be/IqOdfUaDB7s"
+              placeholder="Ej: https://youtu.be/O7hnAq8ooRA"
               oninput="updateFullSlot(${idx}, 'url', this.value)">
           </div>
         </div>
@@ -1370,45 +1381,26 @@
   function renderBoxesPlaylistForm() {
     const box = document.getElementById('boxes-items-container');
     if (!tempBoxesItems.length) {
-      box.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">No hay elementos cargados. Tocá "+ Agregar Video o Imagen".</p>';
+      box.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">No hay videos de YouTube cargados. Tocá "+ Agregar Video de YouTube".</p>';
       return;
     }
     box.innerHTML = tempBoxesItems.map((it, idx) => `
       <div class="item-slot">
         <div class="slot-header">
-          <span>#${idx + 1} • ${getMediaTypeLabel(it.type)}</span>
+          <span>#${idx + 1} • 🎬 Solo YouTube</span>
           <button class="btn-del" onclick="removeBoxesPlaylistItem(${idx})">Quitar</button>
         </div>
-        <div class="upload-bar" style="margin-bottom:12px;">
-          <label class="btn-upload" style="margin:0; color:#fff;">
-            ⬆ Subir MP4 o Imagen desde PC / Celu
-            <input type="file" accept="video/mp4,video/webm,image/*" style="display:none;" onchange="uploadMediaFile(this, 'boxes', ${idx})">
-          </label>
-          <div id="prog-wrap-boxes-${idx}" class="progress-wrap">
-            <div id="prog-fill-boxes-${idx}" class="progress-fill"></div>
-            <div id="prog-text-boxes-${idx}" class="progress-text">0%</div>
-          </div>
-        </div>
         <div class="form-row">
-          <div>
-            <label>Tipo de archivo:</label>
-            <select onchange="updateBoxesItem(${idx}, 'type', this.value); renderBoxesPlaylistForm();">
-              <option value="youtube" ${it.type==='youtube'?'selected':''}>Video de YouTube</option>
-              <option value="drive" ${it.type==='drive'?'selected':''}>Video MP4 (Reproductor interno)</option>
-              <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa</option>
-            </select>
-          </div>
           <div style="grid-column: span 2;">
-            <label>Enlace de YouTube o URL:</label>
-            <input type="text" value="${(it.url || '').replace(/"/g, '&quot;')}" placeholder="Ej: https://youtu.be/IqOdfUaDB7s" oninput="updateBoxesItem(${idx}, 'url', this.value)">
+            <label>Enlace de YouTube:</label>
+            <input type="text" value="${(it.url || '').replace(/"/g, '&quot;')}" placeholder="Ej: https://youtu.be/O7hnAq8ooRA" oninput="updateBoxesItem(${idx}, 'url', this.value)">
           </div>
-        </div>
-        <div class="form-row">
-          ${(it.type === 'image' || it.type === 'youtube') ? `
           <div>
             <label>Duración en pantalla (segundos):</label>
-            <input type="number" min="3" max="300" value="${it.duration || (it.type === 'youtube' ? 32 : 10)}" oninput="updateBoxesItem(${idx}, 'duration', this.value)">
-          </div>` : ''}
+            <input type="number" min="3" max="600" value="${it.duration || 32}" oninput="updateBoxesItem(${idx}, 'duration', this.value)">
+          </div>
+        </div>
+        <div class="form-row" style="margin-bottom:0;">
           <div>
             <label>Vencimiento automático (opcional):</label>
             <input type="date" value="${it.expiry || ''}" onchange="updateBoxesItem(${idx}, 'expiry', this.value)">
@@ -1426,7 +1418,11 @@
     renderBoxesPlaylistForm();
   };
   window.removeBoxesPlaylistItem = (idx) => { tempBoxesItems.splice(idx, 1); renderBoxesPlaylistForm(); };
-  window.updateBoxesItem = (idx, key, val) => { tempBoxesItems[idx][key] = val; };
+  window.updateBoxesItem = (idx, key, val) => {
+    if (!tempBoxesItems[idx]) return;
+    tempBoxesItems[idx].type = 'youtube';
+    tempBoxesItems[idx][key] = val;
+  };
 
   window.saveCurrentScreen = async () => {
     const id = document.getElementById('edit-screen-select').value;
@@ -1444,11 +1440,17 @@
       dbData.screens[id] = payload;
       await set(ref(db, `estacionConfig/screens/${id}`), payload);
     } else {
+      const normalizedBoxesItems = tempBoxesItems.map(it => ({
+        type: 'youtube',
+        url: (it.url || '').trim(),
+        duration: it.duration || 32,
+        expiry: it.expiry || ''
+      }));
       const payload = {
         onTime: document.getElementById('cfg-on-time').value,
         offTime: document.getElementById('cfg-off-time').value,
         rotation: document.getElementById('cfg-rotation').value,
-        items: tempBoxesItems
+        items: normalizedBoxesItems
       };
       dbData.screens[id] = payload;
       await set(ref(db, `estacionConfig/screens/${id}`), payload);
