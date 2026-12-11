@@ -265,7 +265,7 @@
       </svg>
       <div>
         <h2>Configuración de Pantallas</h2>
-        <p style="color:var(--text-muted); font-size:0.9rem;">Subida directa de MP4 e Imágenes • Sin pantalla negra</p>
+        <p style="color:var(--text-muted); font-size:0.9rem;">Reproductor interno + Subida directa • Sin pantalla negra</p>
       </div>
     </div>
     <div style="display:flex; gap:10px; flex-wrap:wrap;">
@@ -434,14 +434,39 @@
 
   <!-- TAB 3: NUBE Y CLAVE -->
   <div id="tab-security" class="tab-content" style="display:none;">
-    <div class="panel-box" style="max-width:540px; margin-bottom:20px;">
-      <h3>☁️ Nube Gratuita de Videos (Cloudinary - Sin Tarjeta)</h3>
+    <div class="panel-box" style="max-width:620px; margin-bottom:20px;">
+      <h3>☁️ Subida de Videos e Imágenes (Supabase o Cloudinary)</h3>
       <p style="color:var(--text-muted); font-size:0.86rem; margin-bottom:14px;">
-        Creá una cuenta gratis en <strong>cloudinary.com</strong> (25 GB sin tarjeta), creá un Upload Preset en modo <em>Unsigned</em> y guardalo acá:
+        Elegí <strong>Supabase Storage</strong> (recomendado si Cloudinary llegó a su límite) o <strong>Cloudinary</strong> (otra cuenta/preset). También podés pegar cualquier URL directa o link de YouTube sin subir archivo.
       </p>
       <div class="form-row">
         <div>
-          <label>Cloud Name (ej: dxyz123ab):</label>
+          <label>Proveedor de Subida:</label>
+          <select id="cfg-storage-provider" onchange="toggleStorageProviderFields()">
+            <option value="supabase">Supabase Storage</option>
+            <option value="cloudinary">Cloudinary</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="supabase-fields" class="form-row">
+        <div>
+          <label>Supabase Project URL (ej: https://xxxx.supabase.co):</label>
+          <input type="text" id="cfg-sb-url" placeholder="https://tu-proyecto.supabase.co">
+        </div>
+        <div>
+          <label>Supabase Anon Key (pública):</label>
+          <input type="text" id="cfg-sb-key" placeholder="eyJhbGciOi...">
+        </div>
+        <div>
+          <label>Bucket público:</label>
+          <input type="text" id="cfg-sb-bucket" placeholder="pantallas">
+        </div>
+      </div>
+
+      <div id="cloudinary-fields" class="form-row" style="display:none;">
+        <div>
+          <label>Cloud Name:</label>
           <input type="text" id="cfg-cld-name" placeholder="Tu Cloud Name">
         </div>
         <div>
@@ -449,10 +474,11 @@
           <input type="text" id="cfg-cld-preset" placeholder="Ej: pantallas_ypf">
         </div>
       </div>
-      <button class="btn-primary" onclick="saveCloudinaryConfig()">💾 Guardar Conexión Cloudinary</button>
+
+      <button class="btn-primary" onclick="saveStorageConfig()">💾 Guardar Conexión de Subida</button>
     </div>
 
-    <div class="panel-box" style="max-width:540px;">
+    <div class="panel-box" style="max-width:620px;">
       <h3>🔒 PIN de Acceso a Configuración</h3>
       <label>Nuevo PIN numérico (4 dígitos):</label>
       <input type="text" id="cfg-new-pin" maxlength="6" placeholder="Ej: 1234">
@@ -479,7 +505,7 @@
 <!-- FIREBASE REALTIME DB -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getDatabase, ref, set, get, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  import { getDatabase, ref, set, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyDkM7ALc3a97QVI99L6LNicDsL_WaQNJuI",
@@ -515,6 +541,10 @@
     reloadToken: 1,
     showPrices: true,
     fullScheduleMode: "AUTO",
+    storageProvider: "supabase",
+    sbUrl: "",
+    sbKey: "",
+    sbBucket: "pantallas",
     cldCloudName: "",
     cldUploadPreset: "pantallas_ypf",
     screens: {
@@ -534,6 +564,7 @@
   let slideTimer = null;
   let ytPlayer = null;
   let ytReady = false;
+  let ytWatchdog = null;
   let currentDeg = "0";
   let activeVidSlot = 0;
   let videoWatchdog = null;
@@ -560,6 +591,7 @@
   };
 
   function destroyYouTubePlayer() {
+    clearTimeout(ytWatchdog);
     if (ytPlayer && typeof ytPlayer.destroy === 'function') {
       try { ytPlayer.destroy(); } catch (_) {}
     }
@@ -612,7 +644,7 @@
       return { kind: 'image', src: rawUrl };
     }
 
-    if (item.type === 'youtube' || (ytId && !driveId && !rawUrl.includes('cloudinary'))) {
+    if (item.type === 'youtube' || (ytId && !driveId && !rawUrl.includes('cloudinary') && !rawUrl.includes('supabase'))) {
       return { kind: 'youtube', ytId: ytId || rawUrl };
     }
 
@@ -653,6 +685,14 @@
     return scr.roleFood || (screenId === "full1" ? "CAFE" : "FOOD");
   }
 
+  window.toggleStorageProviderFields = () => {
+    const prov = document.getElementById('cfg-storage-provider')?.value || 'supabase';
+    const sbBox = document.getElementById('supabase-fields');
+    const cldBox = document.getElementById('cloudinary-fields');
+    if (sbBox) sbBox.style.display = prov === 'supabase' ? 'grid' : 'none';
+    if (cldBox) cldBox.style.display = prov === 'cloudinary' ? 'grid' : 'none';
+  };
+
   function updateGlobalUI() {
     const showP = dbData.showPrices !== false;
     const btnsPrice = [document.getElementById('menu-btn-price'), document.getElementById('cfg-btn-price')];
@@ -670,10 +710,22 @@
     const schedSel = document.getElementById('cfg-full-schedule-mode');
     if (schedSel) schedSel.value = dbData.fullScheduleMode || "AUTO";
 
+    const provSel = document.getElementById('cfg-storage-provider');
+    if (provSel) provSel.value = dbData.storageProvider || "supabase";
+
+    const sbUrlEl = document.getElementById('cfg-sb-url');
+    const sbKeyEl = document.getElementById('cfg-sb-key');
+    const sbBucketEl = document.getElementById('cfg-sb-bucket');
+    if (sbUrlEl) sbUrlEl.value = dbData.sbUrl || "";
+    if (sbKeyEl) sbKeyEl.value = dbData.sbKey || "";
+    if (sbBucketEl) sbBucketEl.value = dbData.sbBucket || "pantallas";
+
     const cldNameEl = document.getElementById('cfg-cld-name');
     const cldPresetEl = document.getElementById('cfg-cld-preset');
     if (cldNameEl) cldNameEl.value = dbData.cldCloudName || "";
     if (cldPresetEl) cldPresetEl.value = dbData.cldUploadPreset || "pantallas_ypf";
+
+    window.toggleStorageProviderFields();
 
     const block = getActiveFullTimeBlock();
     const statusEl = document.getElementById('menu-schedule-status');
@@ -836,6 +888,7 @@
 
     if (!isAwake) {
       clearTimeout(slideTimer);
+      clearTimeout(ytWatchdog);
       if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo();
       if (dVid && !dVid.paused) dVid.pause();
     } else {
@@ -947,9 +1000,22 @@
       cc_load_policy: 0,
       loop: isSingleItem ? 1 : 0,
       playlist: nativePlaylist,
-      vq: 'hd2160',
       origin: window.location.origin
     };
+
+    const handleYtFallback = () => {
+      clearTimeout(ytWatchdog);
+      if (isSingleItem) {
+        document.getElementById('yt-container').style.display = 'none';
+        document.getElementById('empty-msg').style.display = 'block';
+        document.getElementById('empty-msg-title').textContent = '⚠️ El video de YouTube no pudo reproducirse en pantalla.';
+        document.getElementById('empty-msg-detail').textContent = 'Verificá si permite inserción o subí el MP4 directo para que corra en el reproductor interno.';
+      } else {
+        playNext();
+      }
+    };
+
+    ytWatchdog = setTimeout(handleYtFallback, 10000);
 
     if (ytReady && window.YT && window.YT.Player) {
       ytPlayer = new YT.Player('yt-player-instance', {
@@ -961,13 +1027,13 @@
             e.target.playVideo();
           },
           onStateChange: (e) => {
-            if (e.data === YT.PlayerState.ENDED && !isSingleItem) {
+            if (e.data === YT.PlayerState.PLAYING) {
+              clearTimeout(ytWatchdog);
+            } else if (e.data === YT.PlayerState.ENDED && !isSingleItem) {
               playNext();
             }
           },
-          onError: () => {
-            setTimeout(playNext, 1500);
-          }
+          onError: handleYtFallback
         }
       });
     } else {
@@ -1037,7 +1103,7 @@
           vidBox.style.display = 'none';
           emptyBox.style.display = 'block';
           document.getElementById('empty-msg-title').textContent = '⚠️ No se pudo cargar el video MP4.';
-          document.getElementById('empty-msg-detail').textContent = 'Subilo con el botón "⬆ Subir MP4 o Imagen" desde Configuración.';
+          document.getElementById('empty-msg-detail').textContent = 'Subilo con el botón "⬆ Subir MP4 o Imagen" o pegá una URL directa válida.';
         } else {
           playNext();
         }
@@ -1077,16 +1143,91 @@
     if (e.key === '0' && activeScreenId) exitPlayer();
   });
 
-  // SUBIDA DIRECTA A CLOUDINARY (GRATIS SIN TARJETA)
+  function applyUploadedUrl(file, downloadURL, targetMode, idx) {
+    const isImg = file.type.startsWith('image/');
+    if (targetMode === 'full') {
+      const folderKey = getActiveTempFullKey();
+      tempFullLists[folderKey][idx].type = isImg ? 'image' : 'drive';
+      tempFullLists[folderKey][idx].url = downloadURL;
+      renderFull5SlotsForm();
+    } else {
+      tempBoxesItems[idx].type = isImg ? 'image' : 'drive';
+      tempBoxesItems[idx].url = downloadURL;
+      renderBoxesPlaylistForm();
+    }
+    showToast("✓ Archivo subido. Recordá tocar Guardar Cambios.");
+  }
+
+  // SUBIDA DIRECTA A SUPABASE STORAGE O CLOUDINARY
   window.uploadMediaFile = (fileInput, targetMode, idx) => {
     const file = fileInput.files && fileInput.files[0];
     if (!file) return;
+
+    const provider = dbData.storageProvider || "supabase";
+    const progWrap = document.getElementById(`prog-wrap-${targetMode}-${idx}`);
+    const progFill = document.getElementById(`prog-fill-${targetMode}-${idx}`);
+    const progText = document.getElementById(`prog-text-${targetMode}-${idx}`);
+    if (progWrap) progWrap.style.display = 'block';
+    if (progFill) progFill.style.width = '0%';
+    if (progText) progText.textContent = 'Subiendo... 0%';
+
+    if (provider === 'supabase') {
+      const sbUrl = (dbData.sbUrl || "").trim().replace(/\/+$/, '');
+      const sbKey = (dbData.sbKey || "").trim();
+      const sbBucket = (dbData.sbBucket || "pantallas").trim();
+
+      if (!sbUrl || !sbKey) {
+        if (progWrap) progWrap.style.display = 'none';
+        alert("Completá Supabase Project URL y Anon Key en la pestaña '☁️ Nube y Clave' (o cambiá a Cloudinary / pegá una URL manual).");
+        fileInput.value = "";
+        return;
+      }
+
+      const safeName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+      const uploadUrl = `${sbUrl}/storage/v1/object/${encodeURIComponent(sbBucket)}/${encodeURIComponent(safeName)}`;
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', uploadUrl, true);
+      xhr.setRequestHeader('Authorization', `Bearer ${sbKey}`);
+      xhr.setRequestHeader('apikey', sbKey);
+      xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+      xhr.setRequestHeader('x-upsert', 'true');
+
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) {
+          const pct = Math.round((e.loaded / e.total) * 100);
+          if (progFill) progFill.style.width = pct + '%';
+          if (progText) progText.textContent = `Subiendo... ${pct}%`;
+        }
+      };
+
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          const publicUrl = `${sbUrl}/storage/v1/object/public/${encodeURIComponent(sbBucket)}/${encodeURIComponent(safeName)}`;
+          if (progText) progText.textContent = '✓ Subido 100%';
+          setTimeout(() => { if (progWrap) progWrap.style.display = 'none'; }, 1500);
+          applyUploadedUrl(file, publicUrl, targetMode, idx);
+        } else {
+          if (progText) progText.textContent = '❌ Error al subir';
+          alert("Error de Supabase Storage (" + xhr.status + "). Revisá que el bucket '" + sbBucket + "' exista y tenga políticas de subida/lectura habilitadas.");
+        }
+      };
+
+      xhr.onerror = () => {
+        if (progText) progText.textContent = '❌ Error de red';
+        alert("Error de conexión al subir a Supabase Storage.");
+      };
+
+      xhr.send(file);
+      return;
+    }
 
     const cloudName = (dbData.cldCloudName || "").trim();
     const uploadPreset = (dbData.cldUploadPreset || "pantallas_ypf").trim();
 
     if (!cloudName) {
-      alert("Primero pegá tu 'Cloud Name' de Cloudinary (gratis sin tarjeta) en la pestaña '☁️ Nube y Clave'.");
+      if (progWrap) progWrap.style.display = 'none';
+      alert("Completá el 'Cloud Name' en la pestaña '☁️ Nube y Clave'.");
       fileInput.value = "";
       return;
     }
@@ -1094,13 +1235,6 @@
     const isImg = file.type.startsWith('image/');
     const resourceType = isImg ? 'image' : 'video';
     const url = `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`;
-
-    const progWrap = document.getElementById(`prog-wrap-${targetMode}-${idx}`);
-    const progFill = document.getElementById(`prog-fill-${targetMode}-${idx}`);
-    const progText = document.getElementById(`prog-text-${targetMode}-${idx}`);
-    if (progWrap) progWrap.style.display = 'block';
-    if (progFill) progFill.style.width = '0%';
-    if (progText) progText.textContent = 'Subiendo... 0%';
 
     const formData = new FormData();
     formData.append('file', file);
@@ -1124,23 +1258,12 @@
         const downloadURL = res.secure_url;
         if (progText) progText.textContent = '✓ Subido 100%';
         setTimeout(() => { if (progWrap) progWrap.style.display = 'none'; }, 1500);
-
-        if (targetMode === 'full') {
-          const folderKey = getActiveTempFullKey();
-          tempFullLists[folderKey][idx].type = isImg ? 'image' : 'drive';
-          tempFullLists[folderKey][idx].url = downloadURL;
-          renderFull5SlotsForm();
-        } else {
-          tempBoxesItems[idx].type = isImg ? 'image' : 'drive';
-          tempBoxesItems[idx].url = downloadURL;
-          renderBoxesPlaylistForm();
-        }
-        showToast("✓ Archivo subido. Recordá tocar Guardar Cambios.");
+        applyUploadedUrl(file, downloadURL, targetMode, idx);
       } else {
         if (progText) progText.textContent = '❌ Error al subir';
         let errDetail = xhr.responseText;
         try { errDetail = JSON.parse(xhr.responseText).error.message; } catch (_) {}
-        alert("No se pudo subir: " + errDetail + "\n\nVerificá que el Upload Preset esté en modo 'Unsigned' en Cloudinary.");
+        alert("No se pudo subir a Cloudinary: " + errDetail);
       }
     };
 
@@ -1241,7 +1364,7 @@
   };
 
   function getMediaTypeLabel(t) {
-    if (t === 'drive') return '📁 Video MP4 (Nube directa)';
+    if (t === 'drive') return '📁 Video MP4 (Reproductor interno)';
     if (t === 'youtube') return '🎬 Video YouTube';
     return '🖼️ Imagen / Placa';
   }
@@ -1278,7 +1401,7 @@
           <div>
             <label>Tipo de archivo:</label>
             <select onchange="updateFullSlot(${idx}, 'type', this.value); renderFull5SlotsForm();">
-              <option value="drive" ${it.type==='drive'?'selected':''}>Video MP4 (Nube Directa)</option>
+              <option value="drive" ${it.type==='drive'?'selected':''}>Video MP4 (Reproductor interno)</option>
               <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa</option>
               <option value="youtube" ${it.type==='youtube'?'selected':''}>Video de YouTube</option>
             </select>
@@ -1342,7 +1465,7 @@
           <div>
             <label>Tipo de archivo:</label>
             <select onchange="updateBoxesItem(${idx}, 'type', this.value); renderBoxesPlaylistForm();">
-              <option value="drive" ${it.type==='drive'?'selected':''}>Video MP4 (Nube Directa)</option>
+              <option value="drive" ${it.type==='drive'?'selected':''}>Video MP4 (Reproductor interno)</option>
               <option value="image" ${it.type==='image'?'selected':''}>Imagen / Placa</option>
               <option value="youtube" ${it.type==='youtube'?'selected':''}>Video de YouTube</option>
             </select>
@@ -1403,13 +1526,19 @@
     showToast("✓ Pantalla actualizada en vivo");
   };
 
-  window.saveCloudinaryConfig = async () => {
+  window.saveStorageConfig = async () => {
+    const storageProvider = document.getElementById('cfg-storage-provider').value || "supabase";
+    const sbUrl = document.getElementById('cfg-sb-url').value.trim();
+    const sbKey = document.getElementById('cfg-sb-key').value.trim();
+    const sbBucket = document.getElementById('cfg-sb-bucket').value.trim() || "pantallas";
     const cldCloudName = document.getElementById('cfg-cld-name').value.trim();
     const cldUploadPreset = document.getElementById('cfg-cld-preset').value.trim() || "pantallas_ypf";
-    dbData.cldCloudName = cldCloudName;
-    dbData.cldUploadPreset = cldUploadPreset;
-    await update(ref(db, 'estacionConfig'), { cldCloudName, cldUploadPreset });
-    showToast("☁️ Conexión Cloudinary guardada");
+
+    dbData = { ...dbData, storageProvider, sbUrl, sbKey, sbBucket, cldCloudName, cldUploadPreset };
+    await update(ref(db, 'estacionConfig'), {
+      storageProvider, sbUrl, sbKey, sbBucket, cldCloudName, cldUploadPreset
+    });
+    showToast("☁️ Configuración de subida guardada");
   };
 
   window.forceReloadAll = async () => {
